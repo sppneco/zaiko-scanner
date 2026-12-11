@@ -34,7 +34,7 @@
       background: rgba(255,255,255,0.2); border: none; color: #fff;
       padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
     }
-    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .container { padding: 12px; max-width: 640px; margin: 0 auto; }
     .card {
       background: var(--card); border-radius: 12px; padding: 14px;
       margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
@@ -56,12 +56,27 @@
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
       border-radius: 8px; font-size: 16px; background: #fff;
     }
+    input:focus, select:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
+    }
     label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
 
+    /* 有線リーダー用エリア */
+    .scan-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .scan-status.ready { background: var(--success-bg); color: var(--success); }
+    .scan-status.paused { background: #e2e8f0; color: var(--muted); cursor: pointer; }
+
     #reader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 10px; }
-    .jan-input-row { display: flex; gap: 8px; margin-top: 10px; }
-    .jan-input-row input { flex: 1; }
+    .jan-input-row { display: flex; gap: 8px; }
+    .jan-input-row input { flex: 1; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
     .jan-input-row button { width: auto; white-space: nowrap; }
+    .scan-hint {
+      margin: 8px 0 0; font-size: 12px; color: var(--muted);
+    }
 
     .badge {
       display: inline-block; padding: 3px 8px; border-radius: 999px;
@@ -72,7 +87,7 @@
     .badge-ordered { background: var(--primary-light); color: var(--primary); }
 
     .qty-control { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
-    .qty-control button { width: 52px; height: 46px; font-size: 20px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: bold; }
+    .qty-control button { width: 52px; height: 46px; font-size: 20px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: bold; cursor: pointer; }
     .qty-control input { text-align: center; font-size: 20px; font-weight: bold; height: 46px; }
 
     .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -131,13 +146,18 @@
 <!-- タブ1: スキャン＆入出庫 -->
 <div id="tab-scan" class="container">
   <div class="card">
-    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()">📷 カメラでJANスキャン</button>
-    <div id="reader" class="hidden"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+      <span id="scanStatus" class="scan-status ready" onclick="focusJanInput(true)">🟢 スキャン待機中</span>
+      <button id="btnCameraToggle" class="btn btn-outline btn-sm" onclick="toggleCamera()">📷 カメラで読取</button>
+    </div>
 
     <div class="jan-input-row">
-      <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / Bluetoothリーダー" onkeydown="if(event.key==='Enter') searchJan();">
-      <button class="btn btn-outline btn-sm" onclick="searchJan()">検索</button>
+      <input type="text" id="janInput" inputmode="numeric" autocomplete="off" placeholder="バーコードをスキャン / JAN手入力">
+      <button class="btn btn-outline btn-sm" onclick="clearJanInput()" title="クリア">✕</button>
+      <button class="btn btn-primary btn-sm" onclick="searchJan()">検索</button>
     </div>
+    <p class="scan-hint">💡 有線リーダーを使うときは、PCの入力を「半角英数(A)」にして読み取ってください。</p>
+    <div id="reader" class="hidden"></div>
   </div>
 
   <!-- 既存商品が見つかった場合 -->
@@ -159,9 +179,9 @@
 
     <label>数量</label>
     <div class="qty-control">
-      <button onclick="changeQty(-1)">－</button>
+      <button type="button" onclick="changeQty(-1)">－</button>
       <input type="number" id="txQty" value="1" min="0">
-      <button onclick="changeQty(1)">＋</button>
+      <button type="button" onclick="changeQty(1)">＋</button>
     </div>
 
     <label>メモ（任意）</label>
@@ -237,7 +257,7 @@
 <div id="settingsModal" class="modal-backdrop">
   <div class="modal">
     <h2 style="margin:0 0 8px; font-size:18px;">⚙ 接続設定</h2>
-    <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">設定はこのスマホ内にのみ保存されます。</p>
+    <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">設定はこのブラウザ内にのみ保存されます。</p>
     <label>担当者名（自分の名前）</label>
     <input type="text" id="cfgStaff" placeholder="例：田中">
     <label>GAS ウェブアプリURL</label>
@@ -257,17 +277,125 @@
   let html5QrCode = null;
   let isScanning = false;
   let audioCtx = null;
+  let janSearched = false;
 
   // 起動時処理
   window.addEventListener('DOMContentLoaded', () => {
+    setupBarcodeListeners();
     const cfg = getConfig();
     document.getElementById('headerStaff').textContent = cfg.staff || '未設定';
     if (!cfg.url || !cfg.pass) {
       openSettings();
     } else {
-      fetchAllData();
+      fetchAllData().then(() => focusJanInput(true));
     }
   });
+
+  // 全角数字・空白除去の正規化
+  function normalizeJan(str) {
+    return String(str || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+      .replace(/[\s\u3000\r\n]/g, '')
+      .trim();
+  }
+
+  function isScanTabActive() {
+    const tab = document.getElementById('tab-scan');
+    const modal = document.getElementById('settingsModal');
+    return !tab.classList.contains('hidden') && !modal.classList.contains('open');
+  }
+
+  function updateScanStatus() {
+    const statusEl = document.getElementById('scanStatus');
+    const janInput = document.getElementById('janInput');
+    if (document.activeElement === janInput) {
+      statusEl.textContent = '🟢 スキャン待機中（そのまま読取OK）';
+      statusEl.className = 'scan-status ready';
+    } else {
+      statusEl.textContent = '⚪ 待機解除中（クリックでスキャン待機に戻る）';
+      statusEl.className = 'scan-status paused';
+    }
+  }
+
+  function focusJanInput(selectAll = true) {
+    if (!isScanTabActive()) return;
+    const el = document.getElementById('janInput');
+    el.focus({ preventScroll: true });
+    if (selectAll && el.value) {
+      el.select();
+    }
+    updateScanStatus();
+  }
+
+  function clearJanInput() {
+    const el = document.getElementById('janInput');
+    el.value = '';
+    janSearched = false;
+    focusJanInput(false);
+  }
+
+  // 有線バーコードリーダー向けイベント設定
+  function setupBarcodeListeners() {
+    const janInput = document.getElementById('janInput');
+
+    janInput.addEventListener('focus', updateScanStatus);
+    janInput.addEventListener('blur', () => setTimeout(updateScanStatus, 50));
+
+    // 検索済みの状態で次の文字入力が始まったら古いJANを自動クリア
+    janInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        searchJan();
+        return;
+      }
+      if (janSearched && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const isAllSelected = (janInput.selectionStart === 0 && janInput.selectionEnd === janInput.value.length);
+        if (!isAllSelected) {
+          janInput.value = '';
+        }
+        janSearched = false;
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        janSearched = false;
+      }
+    });
+
+    janInput.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      const norm = normalizeJan(janInput.value);
+      if (norm !== janInput.value) {
+        janInput.value = norm;
+      }
+    });
+
+    janInput.addEventListener('compositionend', () => {
+      janInput.value = normalizeJan(janInput.value);
+    });
+
+    // 入力欄以外で背景等をクリックした時はスキャン欄にフォーカスを戻す
+    document.addEventListener('click', (e) => {
+      if (!isScanTabActive()) return;
+      const tag = e.target.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A', 'LABEL'].includes(tag)) return;
+      if (e.target.closest('button, .qty-control, #reader, #registerPanel')) return;
+      focusJanInput(true);
+    });
+
+    // どの入力欄にもカーソルがない状態でリーダーを読んでも自動キャッチする
+    document.addEventListener('keydown', (e) => {
+      if (!isScanTabActive()) return;
+      const active = document.activeElement;
+      const activeTag = active ? active.tagName : '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        janInput.value = normalizeJan(e.key);
+        janSearched = false;
+        janInput.focus({ preventScroll: true });
+        updateScanStatus();
+      }
+    });
+  }
 
   function getConfig() {
     return {
@@ -287,6 +415,7 @@
 
   function closeSettings() {
     document.getElementById('settingsModal').classList.remove('open');
+    focusJanInput(true);
   }
 
   function saveSettings() {
@@ -302,7 +431,7 @@
     localStorage.setItem('inv_pass', pass);
     document.getElementById('headerStaff').textContent = staff;
     closeSettings();
-    fetchAllData();
+    fetchAllData().then(() => focusJanInput(true));
   }
 
   // GAS通信共通関数（CORSプリフライト回避のためtext/plainで送信）
@@ -336,8 +465,8 @@
       renderOrderTab();
       renderList();
       if (currentProduct) {
-        const updated = products.find(p => p.jan === currentProduct.jan);
-        if (updated) showProductPanel(updated);
+        const updated = products.find(p => String(p.jan).trim() === String(currentProduct.jan).trim());
+        if (updated) showProductPanel(updated, false);
       }
     } catch (e) {
       alert(e.message);
@@ -376,8 +505,8 @@
     }
 
     readerEl.classList.remove('hidden');
-    btn.textContent = '⏹ カメラを停止';
-    btn.classList.replace('btn-primary', 'btn-outline');
+    btn.textContent = '⏹ カメラ停止';
+    btn.classList.replace('btn-outline', 'btn-primary');
     isScanning = true;
 
     html5QrCode = new Html5Qrcode('reader');
@@ -386,7 +515,7 @@
         { facingMode: 'environment' },
         {
           fps: 10,
-          qrbox: { width: 260, height: 120 }, // JANコード向けの横長枠
+          qrbox: { width: 260, height: 120 },
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         },
         (decodedText) => {
@@ -411,23 +540,26 @@
     isScanning = false;
     document.getElementById('reader').classList.add('hidden');
     const btn = document.getElementById('btnCameraToggle');
-    btn.textContent = '📷 カメラでJANスキャン';
-    btn.classList.replace('btn-outline', 'btn-primary');
+    btn.textContent = '📷 カメラで読取';
+    btn.classList.replace('btn-primary', 'btn-outline');
   }
 
   function searchJan() {
-    const jan = document.getElementById('janInput').value.trim();
+    const inputEl = document.getElementById('janInput');
+    const jan = normalizeJan(inputEl.value);
+    inputEl.value = jan;
     if (!jan) return;
 
-    const found = products.find(p => p.jan === jan);
+    janSearched = true;
+    const found = products.find(p => String(p.jan).trim() === jan);
     if (found) {
-      showProductPanel(found);
+      showProductPanel(found, true);
     } else {
       showRegisterPanel(jan);
     }
   }
 
-  function showProductPanel(p) {
+  function showProductPanel(p, shouldFocusScan = true) {
     currentProduct = p;
     document.getElementById('registerPanel').classList.add('hidden');
     document.getElementById('productPanel').classList.remove('hidden');
@@ -455,6 +587,10 @@
 
     document.getElementById('txQty').value = 1;
     document.getElementById('txMemo').value = '';
+
+    if (shouldFocusScan) {
+      focusJanInput(true);
+    }
   }
 
   function showRegisterPanel(jan) {
@@ -465,6 +601,8 @@
     document.getElementById('regName').value = '';
     document.getElementById('regSupplier').value = '';
     document.getElementById('regStock').value = 0;
+    // 未登録商品の時は商品名をすぐ入力できるようフォーカス
+    document.getElementById('regName').focus();
   }
 
   function changeQty(delta) {
@@ -478,7 +616,10 @@
     const qty = Number(document.getElementById('txQty').value);
     const memo = document.getElementById('txMemo').value.trim();
 
-    if (type === 'adjust' && !confirm(`現在庫数を「${qty}」に上書きしますか？`)) return;
+    if (type === 'adjust' && !confirm(`現在庫数を「${qty}」に上書きしますか？`)) {
+      focusJanInput(true);
+      return;
+    }
 
     try {
       const data = await apiCall({
@@ -489,13 +630,15 @@
         memo: memo
       });
       products = data.products;
-      const updated = products.find(p => p.jan === currentProduct.jan);
-      if (updated) showProductPanel(updated);
+      const updated = products.find(p => String(p.jan).trim() === String(currentProduct.jan).trim());
+      if (updated) showProductPanel(updated, true);
       renderOrderTab();
       renderList();
       showToast(data.message || '更新しました');
     } catch (e) {
       alert(e.message);
+    } finally {
+      focusJanInput(true);
     }
   }
 
@@ -515,13 +658,15 @@
         targetStock: Number(document.getElementById('regTargetStock').value)
       });
       products = data.products;
-      const created = products.find(p => p.jan === jan);
-      if (created) showProductPanel(created);
+      const created = products.find(p => String(p.jan).trim() === jan);
+      if (created) showProductPanel(created, true);
       renderOrderTab();
       renderList();
       showToast('商品を登録しました');
     } catch (e) {
       alert(e.message);
+    } finally {
+      focusJanInput(true);
     }
   }
 
@@ -629,7 +774,7 @@
     el.innerHTML = '';
 
     const filtered = products.filter(p =>
-      p.name.toLowerCase().includes(q) || p.jan.includes(q) || p.supplier.toLowerCase().includes(q)
+      p.name.toLowerCase().includes(q) || String(p.jan).includes(q) || (p.supplier || '').toLowerCase().includes(q)
     );
 
     if (filtered.length === 0) {
@@ -643,8 +788,9 @@
       row.style.cursor = 'pointer';
       row.onclick = () => {
         document.getElementById('janInput').value = p.jan;
-        showProductPanel(p);
+        janSearched = true;
         switchTab('scan', document.querySelectorAll('.tab-btn')[0]);
+        showProductPanel(p, true);
       };
 
       const badgeClass = p.status === '要発注' ? 'badge-need' : p.status === '発注済' ? 'badge-ordered' : 'badge-normal';
@@ -669,6 +815,9 @@
     });
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
+    if (name === 'scan') {
+      focusJanInput(true);
+    }
   }
 
   function showToast(msg) {
