@@ -4,145 +4,193 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>在庫・払出・発注管理（管理者用）</title>
+  <title>在庫・発注管理スキャナー</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --primary:#1e40af; --primary-light:#dbeafe; --danger:#dc2626; --danger-bg:#fee2e2;
-      --success:#16a34a; --success-bg:#dcfce7; --teal:#0f766e; --teal-bg:#ccfbf1;
-      --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b;
+      --primary: #1e40af;
+      --primary-light: #dbeafe;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
     }
-    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
-    header { background:var(--primary); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; }
-    header h1 { margin:0; font-size:16px; }
-    .header-right { display:flex; align-items:center; gap:8px; font-size:13px; }
-    .icon-btn { background:rgba(255,255,255,0.2); border:none; color:#fff; padding:6px 10px; border-radius:6px; font-size:13px; cursor:pointer; }
-    .container { padding:12px; max-width:640px; margin:0 auto; }
-    .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
-    .btn { display:inline-flex; justify-content:center; align-items:center; border:none; border-radius:8px; padding:11px 14px; font-size:15px; font-weight:700; cursor:pointer; width:100%; }
-    .btn:active { opacity:0.8; }
-    .btn-primary { background:var(--primary); color:#fff; }
-    .btn-success { background:var(--success); color:#fff; }
-    .btn-danger { background:var(--danger); color:#fff; }
-    .btn-teal { background:var(--teal); color:#fff; }
-    .btn-outline { background:#fff; color:var(--text); border:1px solid #cbd5e1; }
-    .btn-sm { padding:7px 10px; font-size:12px; width:auto; }
-    .btn-xs { padding:4px 8px; font-size:11px; width:auto; border-radius:6px; }
-    input, select { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px; background:#fff; }
-    input[type="checkbox"] { width:20px; height:20px; accent-color:var(--primary); }
-    label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
-    #reader { width:100%; border-radius:8px; overflow:hidden; background:#000; margin-top:10px; }
-    .jan-input-row { display:flex; gap:8px; margin-top:10px; }
-    .jan-input-row input { flex:1; }
-    .jan-input-row button { width:auto; white-space:nowrap; }
-    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-    .badge-normal { background:var(--success-bg); color:var(--success); }
-    .badge-need { background:var(--danger-bg); color:var(--danger); }
-    .badge-ordered { background:var(--primary-light); color:var(--primary); }
-    .badge-req { background:var(--teal-bg); color:var(--teal); }
-    .badge-reject { background:#e2e8f0; color:var(--muted); }
-    .qty-control { display:flex; align-items:center; gap:10px; margin:10px 0; }
-    .qty-control button { width:52px; height:44px; font-size:20px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:bold; }
-    .qty-control input { text-align:center; font-size:20px; font-weight:bold; height:44px; }
-    .action-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .tab-bar { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #e2e8f0; display:flex; z-index:100; }
-    .tab-btn { flex:1; padding:10px 2px; border:none; background:none; font-size:11px; font-weight:600; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; position:relative; }
-    .tab-btn.active { color:var(--primary); }
-    .tab-count { position:absolute; top:4px; right:14%; background:var(--danger); color:#fff; border-radius:999px; font-size:10px; padding:1px 5px; }
-    .list-item { border-bottom:1px solid #e2e8f0; padding:12px 0; }
-    .list-item:last-child { border-bottom:none; }
-    .flex-between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; justify-content:center; align-items:center; z-index:200; padding:14px; }
-    .modal-backdrop.open { display:flex; }
-    .modal { background:#fff; border-radius:12px; padding:16px; width:100%; max-width:500px; max-height:90vh; overflow-y:auto; }
-    #loading { position:fixed; inset:0; background:rgba(255,255,255,0.75); display:none; justify-content:center; align-items:center; z-index:300; font-weight:bold; color:var(--primary); }
-    .toast { position:fixed; top:64px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; z-index:250; display:none; max-width:90%; text-align:center; }
-    .wf-box { background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px; font-size:13px; }
-    .wf-line { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 0; border-bottom:1px dashed #e2e8f0; }
-    .wf-line:last-child { border-bottom:none; }
-    .hidden { display:none !important; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header {
+      background: var(--primary); color: #fff; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.2); border: none; color: #fff;
+      padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
+    }
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .btn {
+      display: inline-flex; justify-content: center; align-items: center;
+      border: none; border-radius: 8px; padding: 12px 16px; font-size: 15px;
+      font-weight: 700; cursor: pointer; width: 100%; transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; width: auto; }
+
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 16px; background: #fff;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 10px; }
+    .jan-input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .jan-input-row input { flex: 1; }
+    .jan-input-row button { width: auto; white-space: nowrap; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .badge-normal { background: var(--success-bg); color: var(--success); }
+    .badge-need { background: var(--danger-bg); color: var(--danger); }
+    .badge-ordered { background: var(--primary-light); color: var(--primary); }
+
+    .qty-control { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+    .qty-control button { width: 52px; height: 46px; font-size: 20px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: bold; }
+    .qty-control input { text-align: center; font-size: 20px; font-weight: bold; height: 46px; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid #e2e8f0; display: flex; z-index: 100;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px 4px; border: none; background: none;
+      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative;
+    }
+    .tab-btn.active { color: var(--primary); }
+    .tab-count {
+      position: absolute; top: 4px; right: 20%; background: var(--danger);
+      color: #fff; border-radius: 999px; font-size: 10px; padding: 1px 5px;
+    }
+
+    .list-item {
+      border-bottom: 1px solid #e2e8f0; padding: 12px 0;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .copy-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;
+      padding: 10px; margin-top: 10px;
+    }
+    .copy-btn-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; justify-content: center; align-items: center; z-index: 200; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    #loading {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.75);
+      display: none; justify-content: center; align-items: center; z-index: 300; font-weight: bold; color: var(--primary);
+    }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 10px 18px; border-radius: 8px;
+      font-size: 14px; z-index: 250; display: none; max-width: 90%; text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
+
 <header>
-  <h1>📦 在庫・払出・発注管理</h1>
+  <h1> 在庫・発注管理</h1>
   <div class="header-right">
     <span id="headerStaff">未設定</span>
     <button class="icon-btn" onclick="openSettings()">⚙ 設定</button>
   </div>
 </header>
+
 <div id="toast" class="toast"></div>
 <div id="loading">通信中...</div>
 
-<!-- タブ1: 申請受付 -->
-<div id="tab-req" class="container">
+<!-- タブ1: スキャン＆入出庫 -->
+<div id="tab-scan" class="container">
   <div class="card">
-    <div class="flex-between">
-      <h2 style="margin:0; font-size:16px;">📩 払出申請（未処理）</h2>
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
-    </div>
-    <p style="margin:4px 0 8px; font-size:12px; color:var(--muted);">現場からの申請です。現物を渡したら「払出完了」を押してください。</p>
-    <div id="pendingReqList"></div>
-  </div>
-  <div class="card">
-    <h2 style="margin:0 0 8px; font-size:15px;">📜 最近の処理済み申請</h2>
-    <div id="doneReqList"></div>
-  </div>
-</div>
-
-<!-- タブ2: スキャン -->
-<div id="tab-scan" class="container hidden">
-  <div class="card">
-    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()">📷 カメラでJANスキャン</button>
+    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()"> カメラでJANスキャン</button>
     <div id="reader" class="hidden"></div>
+
     <div class="jan-input-row">
       <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / Bluetoothリーダー" onkeydown="if(event.key==='Enter') searchJan();">
       <button class="btn btn-outline btn-sm" onclick="searchJan()">検索</button>
     </div>
   </div>
 
+  <!-- 既存商品が見つかった場合 -->
   <div id="productPanel" class="card hidden">
-    <div class="flex-between" style="align-items:flex-start;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
       <div>
         <div id="pJan" style="font-size:12px; color:var(--muted);"></div>
         <h2 id="pName" style="margin:2px 0 4px; font-size:18px;"></h2>
-        <div id="pMeta" style="font-size:12px; color:var(--muted);"></div>
+        <div id="pSupplier" style="font-size:13px; color:var(--muted);"></div>
       </div>
-      <div style="text-align:right;">
-        <span id="pStatus" class="badge"></span>
-        <div style="margin-top:6px;"><button class="btn btn-outline btn-xs" onclick="openEditModal()">✏ 詳細編集</button></div>
-      </div>
+      <span id="pStatus" class="badge"></span>
     </div>
+
     <div style="display:flex; gap:16px; margin-top:12px; background:#f8fafc; padding:10px; border-radius:8px;">
       <div><span style="font-size:12px; color:var(--muted);">現在庫</span><br><strong id="pStock" style="font-size:22px;">0</strong></div>
       <div><span style="font-size:12px; color:var(--muted);">発注点</span><br><strong id="pOrderPoint" style="font-size:18px;">0</strong></div>
       <div id="pOrderedWrap" class="hidden"><span style="font-size:12px; color:var(--primary);">発注中</span><br><strong id="pOrderedQty" style="font-size:18px; color:var(--primary);">0</strong></div>
     </div>
+
     <label>数量</label>
     <div class="qty-control">
       <button onclick="changeQty(-1)">−</button>
       <input type="number" id="txQty" value="1" min="0">
       <button onclick="changeQty(1)">＋</button>
     </div>
+
     <label>メモ（任意）</label>
     <input type="text" id="txMemo" placeholder="例：〇〇様納品分、破損など" style="margin-bottom:12px;">
+
     <div class="action-grid">
       <button class="btn btn-danger" onclick="submitStock('out')">出庫（−）</button>
       <button class="btn btn-success" onclick="submitStock('in')">入庫（＋）</button>
     </div>
-    <button class="btn btn-outline" style="margin-top:8px; font-size:13px; padding:8px;" onclick="submitStock('adjust')">棚卸（入力した数量を現在庫として上書き）</button>
+    <button class="btn btn-outline" style="margin-top:8px; font-size:13px; padding:8px;" onclick="submitStock('adjust')">
+      棚卸（入力した数量を現在庫として上書き）
+    </button>
   </div>
 
+  <!-- 未登録商品だった場合 -->
   <div id="registerPanel" class="card hidden">
     <h3 style="margin:0 0 6px; color:var(--primary);">✨ 未登録の商品です</h3>
-    <label>JANコード</label><input type="text" id="regJan" readonly style="background:#f1f5f9;">
-    <label>商品名（必須）</label><input type="text" id="regName" placeholder="例：ベッセルドライバー">
-    <label>型式・仕様</label><input type="text" id="regSpec" placeholder="例：No.220 / 100mm">
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div><label>業者名（仕入先）</label><input type="text" id="regSupplier" placeholder="例：Amazon"></div>
-      <div><label>単価（税抜）</label><input type="number" id="regUnitPrice" value="0" min="0"></div>
-    </div>
+    <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">このまま商品マスタへ登録できます。</p>
+    <label>JANコード</label>
+    <input type="text" id="regJan" readonly style="background:#f1f5f9;">
+    <label>商品名（必須）</label>
+    <input type="text" id="regName" placeholder="例：A4コピー用紙 500枚">
+    <label>仕入先</label>
+    <input type="text" id="regSupplier" placeholder="例：〇〇商事">
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
       <div><label>初期在庫</label><input type="number" id="regStock" value="0" min="0"></div>
       <div><label>発注点</label><input type="number" id="regOrderPoint" value="3" min="0"></div>
@@ -152,107 +200,92 @@
   </div>
 </div>
 
-<!-- タブ3: 発注管理 -->
+<!-- タブ2: 発注管理 -->
 <div id="tab-order" class="container hidden">
   <div class="card">
-    <div class="flex-between">
-      <h2 style="margin:0; font-size:16px;">🚨 要発注リスト</h2>
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:16px;"> 要発注リスト</h2>
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
     </div>
-    <p style="margin:4px 0 8px; font-size:12px; color:var(--muted);">チェックを入れて「執行要求書用に作成」を押すと、サテライトオフィス申請用の画面が開きます。</p>
-    <div id="needOrderList"></div>
-    <div id="orderBatchBar" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid #e2e8f0;">
-      <button class="btn btn-primary" onclick="openWorkflowModal()">📋 選択した商品で執行要求書用に作成</button>
+    <div id="orderCopyBox" class="copy-box hidden">
+      <div style="font-size:12px; font-weight:700; color:var(--primary);">📋 執行要求書用にコピー（仕入先別・最大5件）</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:2px;">下の数量を変更してから押すと、変更後の数量でコピーされます。</div>
+      <div id="orderCopyBtns" class="copy-btn-wrap"></div>
     </div>
+    <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
+
   <div class="card">
-    <h2 style="margin:0; font-size:16px;">🚚 発注済（入荷待ち）</h2>
+    <h2 style="margin:0; font-size:16px;"> 発注済（入荷待ち）</h2>
     <p style="margin:4px 0 8px; font-size:12px; color:var(--muted);">入荷したらスキャンタブから「入庫」すると自動で完了します。</p>
     <div id="orderedList"></div>
   </div>
 </div>
 
-<!-- タブ4: 在庫一覧 -->
+<!-- タブ3: 在庫一覧 -->
 <div id="tab-list" class="container hidden">
   <div class="card">
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input type="text" id="searchFilter" placeholder="商品名・JAN・業者名で検索..." oninput="renderList()">
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄</button>
+      <input type="text" id="searchFilter" placeholder="商品名・JAN・仕入先で検索..." oninput="renderList()">
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">更新</button>
     </div>
     <div id="allProductList"></div>
   </div>
 </div>
 
+<!-- 下部タブバー -->
 <nav class="tab-bar">
-  <button class="tab-btn active" onclick="switchTab('req', this)"><span>📩</span><span>申請受付</span><span id="reqBadge" class="tab-count hidden">0</span></button>
-  <button class="tab-btn" onclick="switchTab('scan', this)"><span>📷</span><span>スキャン</span></button>
-  <button class="tab-btn" onclick="switchTab('order', this)"><span>🛒</span><span>発注管理</span><span id="needBadge" class="tab-count hidden">0</span></button>
-  <button class="tab-btn" onclick="switchTab('list', this)"><span>📋</span><span>在庫一覧</span></button>
+  <button class="tab-btn active" onclick="switchTab('scan', this)"><span>📷</span><span>スキャン</span></button>
+  <button class="tab-btn" onclick="switchTab('order', this)">
+    <span>📝</span><span>発注管理</span>
+    <span id="needBadge" class="tab-count hidden">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('list', this)"><span>📦</span><span>在庫一覧</span></button>
 </nav>
 
-<!-- 執行要求書転記モーダル -->
-<div id="wfModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="flex-between" style="margin-bottom:8px;">
-      <h2 style="margin:0; font-size:17px;">📋 執行要求書 転記サポート</h2>
-      <button class="btn btn-outline btn-xs" onclick="closeWfModal()">✕ 閉じる</button>
-    </div>
-    <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">業者ごとにグループ化しています（1枚最大5明細）。各項目の「コピー」でワークフローへ貼り付けできます。</p>
-    <div id="wfContent"></div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-      <button class="btn btn-outline" onclick="copyWfAllText()">📄 まとめてコピー</button>
-      <button class="btn btn-success" onclick="completeSelectedOrders()">✅ 選択分を発注済にする</button>
-    </div>
-  </div>
-</div>
-
-<!-- 商品詳細編集モーダル -->
-<div id="editModal" class="modal-backdrop">
-  <div class="modal">
-    <h2 style="margin:0 0 8px; font-size:17px;">✏ 商品情報の編集</h2>
-    <label>商品名</label><input type="text" id="editName">
-    <label>型式・仕様</label><input type="text" id="editSpec">
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div><label>業者名（仕入先）</label><input type="text" id="editSupplier"></div>
-      <div><label>単価（税抜）</label><input type="number" id="editUnitPrice" min="0"></div>
-    </div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div><label>発注点</label><input type="number" id="editOrderPoint" min="0"></div>
-      <div><label>目標在庫</label><input type="number" id="editTargetStock" min="0"></div>
-    </div>
-    <div style="display:flex; gap:8px; margin-top:16px;">
-      <button class="btn btn-outline" onclick="closeEditModal()">キャンセル</button>
-      <button class="btn btn-primary" onclick="saveProductEdit()">保存する</button>
-    </div>
-  </div>
-</div>
-
-<!-- 設定モーダル -->
+<!-- 初期設定モーダル -->
 <div id="settingsModal" class="modal-backdrop">
   <div class="modal">
     <h2 style="margin:0 0 8px; font-size:18px;">⚙ 接続設定</h2>
-    <label>担当者名（自分の名前）</label><input type="text" id="cfgStaff" placeholder="例：宮﨑">
-    <label>GAS ウェブアプリURL</label><input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
-    <label>パスコード</label><input type="password" id="cfgPass" placeholder="設定した合言葉を入力">
-    <div style="display:flex; gap:8px; margin-top:14px;">
+    <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">設定はこのスマホ・PC内にのみ保存されます。</p>
+    <label>担当者名（自分の名前）</label>
+    <input type="text" id="cfgStaff" placeholder="例：田中">
+    <label>GAS ウェブアプリURL</label>
+    <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>パスコード</label>
+    <input type="password" id="cfgPass" placeholder="設定した合言葉を入力">
+    <div style="display:flex; gap:8px; margin-top:16px;">
       <button class="btn btn-outline" onclick="closeSettings()">閉じる</button>
       <button class="btn btn-primary" onclick="saveSettings()">保存して接続</button>
     </div>
-    <div style="margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0;">
-      <p style="margin:0 0 6px; font-size:12px; color:var(--muted);"><strong>現場スタッフへの共有用リンク</strong><br>下のボタンでコピーしたURLを現場に配布すると、初期設定不要ですぐに申請画面を使えます。</p>
-      <button class="btn btn-teal btn-sm" style="width:100%;" onclick="copyRequestUrl()">🔗 現場用申請URL（設定入り）をコピー</button>
-    </div>
+  </div>
+</div>
+
+<!-- 手動コピー用フォールバックモーダル -->
+<div id="copyFallbackModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 style="margin:0 0 8px; font-size:17px;">📋 注文データのコピー</h2>
+    <p style="margin:0 0 8px; font-size:13px; color:var(--muted);">自動コピーができなかったため、下の枠内をすべてコピーしてください。</p>
+    <textarea id="copyFallbackText" rows="5" readonly onclick="this.select()"></textarea>
+    <button class="btn btn-primary" style="margin-top:12px;" onclick="document.getElementById('copyFallbackModal').classList.remove('open')">閉じる</button>
   </div>
 </div>
 
 <script>
-  let products = [], requests = [], currentProduct = null, html5QrCode = null, isScanning = false, audioCtx = null, selectedWfItems = [];
+  let products = [];
+  let currentProduct = null;
+  let html5QrCode = null;
+  let isScanning = false;
+  let audioCtx = null;
 
   window.addEventListener('DOMContentLoaded', () => {
     const cfg = getConfig();
     document.getElementById('headerStaff').textContent = cfg.staff || '未設定';
-    if (!cfg.url || !cfg.pass) openSettings();
-    else fetchAllData();
+    if (!cfg.url || !cfg.pass) {
+      openSettings();
+    } else {
+      fetchAllData();
+    }
   });
 
   function getConfig() {
@@ -262,6 +295,7 @@
       pass: localStorage.getItem('inv_pass') || ''
     };
   }
+
   function openSettings() {
     const cfg = getConfig();
     document.getElementById('cfgStaff').value = cfg.staff;
@@ -269,12 +303,19 @@
     document.getElementById('cfgPass').value = cfg.pass;
     document.getElementById('settingsModal').classList.add('open');
   }
-  function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
   function saveSettings() {
     const staff = document.getElementById('cfgStaff').value.trim();
     const url = document.getElementById('cfgUrl').value.trim();
     const pass = document.getElementById('cfgPass').value.trim();
-    if (!staff || !url || !pass) return alert('すべて入力してください');
+    if (!staff || !url || !pass) {
+      alert('すべての項目を入力してください。');
+      return;
+    }
     localStorage.setItem('inv_staff', staff);
     localStorage.setItem('inv_url', url);
     localStorage.setItem('inv_pass', pass);
@@ -282,25 +323,24 @@
     closeSettings();
     fetchAllData();
   }
-  function copyRequestUrl() {
-    const url = document.getElementById('cfgUrl').value.trim();
-    const pass = document.getElementById('cfgPass').value.trim();
-    if (!url || !pass) return alert('先にURLとパスコードを入力してください');
-    const base = location.href.split('?')[0].replace(/\/[^\/]*$/, '/') + 'request.html';
-    copyText(`${base}?url=${encodeURIComponent(url)}&pass=${encodeURIComponent(pass)}`, '現場用申請URLをコピーしました！');
-  }
 
   async function apiCall(payload) {
     const cfg = getConfig();
-    if (!cfg.url || !cfg.pass) { openSettings(); throw new Error('接続設定を行ってください'); }
+    if (!cfg.url || !cfg.pass) {
+      openSettings();
+      throw new Error('接続設定を行ってください');
+    }
     document.getElementById('loading').style.display = 'flex';
     try {
       const res = await fetch(cfg.url, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ ...payload, passcode: cfg.pass, staff: cfg.staff })
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || '通信エラーが発生しました');
+      if (!data.ok) {
+        throw new Error(data.error || '通信エラーが発生しました');
+      }
       return data;
     } finally {
       document.getElementById('loading').style.display = 'none';
@@ -308,330 +348,408 @@
   }
 
   async function fetchAllData() {
-    try { applyData(await apiCall({ action: 'getAll' })); }
-    catch (e) { alert(e.message); }
-  }
-  function applyData(data) {
-    products = data.products || [];
-    requests = data.requests || [];
-    renderRequestTab();
-    renderOrderTab();
-    renderList();
-    if (currentProduct) {
-      const u = products.find(p => p.jan === currentProduct.jan);
-      if (u) showProductPanel(u);
+    try {
+      const data = await apiCall({ action: 'getAll' });
+      products = data.products || [];
+      renderOrderTab();
+      renderList();
+      if (currentProduct) {
+        const updated = products.find(p => p.jan === currentProduct.jan);
+        if (updated) showProductPanel(updated);
+      }
+    } catch (e) {
+      alert(e.message);
     }
   }
 
-  // 申請受付タブ
-  function renderRequestTab() {
-    const pending = requests.filter(r => r.status === '申請中');
-    const done = requests.filter(r => r.status !== '申請中').slice(0, 15);
-    const badge = document.getElementById('reqBadge');
-    badge.textContent = pending.length;
-    badge.classList.toggle('hidden', pending.length === 0);
-
-    const pEl = document.getElementById('pendingReqList');
-    pEl.innerHTML = pending.length === 0 ? '<p style="font-size:13px; color:var(--muted);">現在、未処理の払出申請はありません ✨</p>' : '';
-    pending.forEach(r => {
-      const prod = products.find(p => p.jan === r.jan);
-      const curStock = prod ? prod.stock : '?';
-      const isShort = prod && prod.stock < r.qty;
-      const div = document.createElement('div');
-      div.className = 'list-item';
-      div.innerHTML = `
-        <div class="flex-between" style="align-items:flex-start;">
-          <div><span class="badge badge-req">${esc(r.dept)}</span> <strong style="font-size:14px;">${esc(r.applicant)}</strong> <span style="font-size:11px; color:var(--muted);">${esc(r.createdAt)}</span></div>
-          <div style="font-size:12px; color:${isShort ? 'var(--danger)' : 'var(--muted)'}; font-weight:700;">現在庫: ${curStock}</div>
-        </div>
-        <div style="margin:6px 0 4px; font-weight:700; font-size:15px;">${esc(r.name)} × <span style="color:var(--primary); font-size:17px;">${r.qty}</span></div>
-        <div style="font-size:12px; color:var(--muted); background:#f8fafc; padding:6px 8px; border-radius:6px; margin-bottom:8px;">用途: ${esc(r.purpose)}</div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-teal btn-sm" style="flex:1;" onclick="approveReq('${esc(r.id)}','${esc(r.name)}',${r.qty})">✅ 払出完了</button>
-          <button class="btn btn-outline btn-sm" onclick="rejectReq('${esc(r.id)}','${esc(r.name)}')">却下</button>
-        </div>`;
-      pEl.appendChild(div);
-    });
-
-    const dEl = document.getElementById('doneReqList');
-    dEl.innerHTML = done.length === 0 ? '<p style="font-size:12px; color:var(--muted);">履歴はまだありません。</p>' : '';
-    done.forEach(r => {
-      const bCls = r.status === '払出済' ? 'badge-normal' : 'badge-reject';
-      const div = document.createElement('div');
-      div.className = 'list-item'; div.style.padding = '8px 0';
-      div.innerHTML = `<div class="flex-between"><div style="font-size:13px;"><strong>${esc(r.name)}</strong> × ${r.qty}<div style="font-size:11px; color:var(--muted);">${esc(r.dept)} ${esc(r.applicant)} / ${esc(r.processedAt)} (${esc(r.staff)})</div></div><span class="badge ${bCls}">${esc(r.status)}</span></div>`;
-      dEl.appendChild(div);
-    });
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
   }
-  async function approveReq(reqId, name, qty) {
-    if (!confirm(`「${name}」を ${qty}個 払い出し完了にしますか？\n（在庫から自動で引き落とされます）`)) return;
-    try { const d = await apiCall({ action:'approveRequest', requestId:reqId }); applyData(d); showToast(d.message); } catch (e) { alert(e.message); }
-  }
-  async function rejectReq(reqId, name) {
-    const reason = prompt(`「${name}」の申請を却下します。理由（任意）：`, '在庫切れ・内容確認');
-    if (reason === null) return;
-    try { const d = await apiCall({ action:'rejectRequest', requestId:reqId, reason }); applyData(d); showToast('却下しました'); } catch (e) { alert(e.message); }
-  }
-
-  // スキャン＆入出庫
-  function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
   function playBeep() {
-    try { initAudio(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type='sine'; o.frequency.setValueAtTime(1400, audioCtx.currentTime); g.gain.setValueAtTime(0.15, audioCtx.currentTime); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.1); } catch(e){}
+    try {
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1400, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    } catch (e) {}
   }
+
   async function toggleCamera() {
     initAudio();
-    const readerEl = document.getElementById('reader'), btn = document.getElementById('btnCameraToggle');
-    if (isScanning) { await stopCamera(); return; }
-    readerEl.classList.remove('hidden'); btn.textContent = '⏹ カメラを停止'; btn.classList.replace('btn-primary','btn-outline'); isScanning = true;
+    const readerEl = document.getElementById('reader');
+    const btn = document.getElementById('btnCameraToggle');
+
+    if (isScanning) {
+      await stopCamera();
+      return;
+    }
+
+    readerEl.classList.remove('hidden');
+    btn.textContent = '⏹ カメラを停止';
+    btn.classList.replace('btn-primary', 'btn-outline');
+    isScanning = true;
+
     html5QrCode = new Html5Qrcode('reader');
     try {
-      await html5QrCode.start({ facingMode:'environment' }, { fps:10, qrbox:{ width:260, height:120 }, experimentalFeatures:{ useBarCodeDetectorIfSupported:true } },
-        txt => { playBeep(); stopCamera(); document.getElementById('janInput').value = txt; searchJan(); }, () => {});
-    } catch (err) { alert('カメラを起動できませんでした: ' + err); await stopCamera(); }
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        {
+          fps: 10,
+          qrbox: { width: 260, height: 120 },
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        },
+        (decodedText) => {
+          playBeep();
+          stopCamera();
+          document.getElementById('janInput').value = decodedText;
+          searchJan();
+        },
+        () => {}
+      );
+    } catch (err) {
+      alert('カメラを起動できませんでした: ' + err);
+      await stopCamera();
+    }
   }
+
   async function stopCamera() {
-    if (html5QrCode && isScanning) { try { await html5QrCode.stop(); } catch(e){} try { html5QrCode.clear(); } catch(e){} }
-    isScanning = false; document.getElementById('reader').classList.add('hidden');
-    const btn = document.getElementById('btnCameraToggle'); btn.textContent = '📷 カメラでJANスキャン'; btn.classList.replace('btn-outline','btn-primary');
+    if (html5QrCode && isScanning) {
+      try { await html5QrCode.stop(); } catch (e) {}
+      try { html5QrCode.clear(); } catch (e) {}
+    }
+    isScanning = false;
+    document.getElementById('reader').classList.add('hidden');
+    const btn = document.getElementById('btnCameraToggle');
+    btn.textContent = ' カメラでJANスキャン';
+    btn.classList.replace('btn-outline', 'btn-primary');
   }
+
   function searchJan() {
     const jan = document.getElementById('janInput').value.trim();
     if (!jan) return;
+
     const found = products.find(p => p.jan === jan);
-    if (found) showProductPanel(found); else showRegisterPanel(jan);
+    if (found) {
+      showProductPanel(found);
+    } else {
+      showRegisterPanel(jan);
+    }
   }
+
   function showProductPanel(p) {
     currentProduct = p;
     document.getElementById('registerPanel').classList.add('hidden');
     document.getElementById('productPanel').classList.remove('hidden');
+
     document.getElementById('pJan').textContent = 'JAN: ' + p.jan;
     document.getElementById('pName').textContent = p.name;
-    const meta = [p.spec ? '型式: '+p.spec : '', p.supplier ? '業者: '+p.supplier : '', p.unitPrice ? '単価: ¥'+p.unitPrice.toLocaleString() : ''].filter(Boolean).join(' / ');
-    document.getElementById('pMeta').textContent = meta;
+    document.getElementById('pSupplier').textContent = p.supplier ? '仕入先: ' + p.supplier : '';
     document.getElementById('pStock').textContent = p.stock;
     document.getElementById('pOrderPoint').textContent = p.orderPoint;
-    const sEl = document.getElementById('pStatus');
-    sEl.textContent = p.status;
-    sEl.className = 'badge ' + (p.status==='要発注' ? 'badge-need' : p.status==='発注済' ? 'badge-ordered' : 'badge-normal');
-    document.getElementById('pOrderedWrap').classList.toggle('hidden', !(p.orderedQty > 0));
-    document.getElementById('pOrderedQty').textContent = p.orderedQty;
+
+    const statusEl = document.getElementById('pStatus');
+    statusEl.textContent = p.status;
+    statusEl.className = 'badge ' + (
+      p.status === '要発注' ? 'badge-need' :
+      p.status === '発注済' ? 'badge-ordered' : 'badge-normal'
+    );
+
+    const orderedWrap = document.getElementById('pOrderedWrap');
+    if (p.orderedQty > 0) {
+      orderedWrap.classList.remove('hidden');
+      document.getElementById('pOrderedQty').textContent = p.orderedQty;
+    } else {
+      orderedWrap.classList.add('hidden');
+    }
+
     document.getElementById('txQty').value = 1;
     document.getElementById('txMemo').value = '';
   }
+
   function showRegisterPanel(jan) {
     currentProduct = null;
     document.getElementById('productPanel').classList.add('hidden');
     document.getElementById('registerPanel').classList.remove('hidden');
     document.getElementById('regJan').value = jan;
     document.getElementById('regName').value = '';
-    document.getElementById('regSpec').value = '';
     document.getElementById('regSupplier').value = '';
-    document.getElementById('regUnitPrice').value = 0;
     document.getElementById('regStock').value = 0;
   }
-  function changeQty(d) {
-    const i = document.getElementById('txQty');
-    i.value = Math.max(0, (Number(i.value) || 0) + d);
+
+  function changeQty(delta) {
+    const input = document.getElementById('txQty');
+    const val = Math.max(0, (Number(input.value) || 0) + delta);
+    input.value = val;
   }
+
   async function submitStock(type) {
     if (!currentProduct) return;
-    const qty = Number(document.getElementById('txQty').value), memo = document.getElementById('txMemo').value.trim();
+    const qty = Number(document.getElementById('txQty').value);
+    const memo = document.getElementById('txMemo').value.trim();
+
     if (type === 'adjust' && !confirm(`現在庫数を「${qty}」に上書きしますか？`)) return;
-    try { const d = await apiCall({ action:'updateStock', jan:currentProduct.jan, type, qty, memo }); applyData(d); showToast(d.message); } catch (e) { alert(e.message); }
-  }
-  async function submitRegister() {
-    const jan = document.getElementById('regJan').value.trim(), name = document.getElementById('regName').value.trim();
-    if (!name) return alert('商品名を入力してください');
+
     try {
-      const d = await apiCall({
-        action:'registerProduct', jan, name,
-        spec: document.getElementById('regSpec').value.trim(),
+      const data = await apiCall({
+        action: 'updateStock',
+        jan: currentProduct.jan,
+        type: type,
+        qty: qty,
+        memo: memo
+      });
+      products = data.products;
+      const updated = products.find(p => p.jan === currentProduct.jan);
+      if (updated) showProductPanel(updated);
+      renderOrderTab();
+      renderList();
+      showToast(data.message || '更新しました');
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  async function submitRegister() {
+    const jan = document.getElementById('regJan').value.trim();
+    const name = document.getElementById('regName').value.trim();
+    if (!name) { alert('商品名を入力してください'); return; }
+
+    try {
+      const data = await apiCall({
+        action: 'registerProduct',
+        jan: jan,
+        name: name,
         supplier: document.getElementById('regSupplier').value.trim(),
-        unitPrice: Number(document.getElementById('regUnitPrice').value),
         stock: Number(document.getElementById('regStock').value),
         orderPoint: Number(document.getElementById('regOrderPoint').value),
         targetStock: Number(document.getElementById('regTargetStock').value)
       });
-      applyData(d);
+      products = data.products;
       const created = products.find(p => p.jan === jan);
       if (created) showProductPanel(created);
+      renderOrderTab();
+      renderList();
       showToast('商品を登録しました');
-    } catch (e) { alert(e.message); }
-  }
-  function openEditModal() {
-    if (!currentProduct) return;
-    document.getElementById('editName').value = currentProduct.name;
-    document.getElementById('editSpec').value = currentProduct.spec || '';
-    document.getElementById('editSupplier').value = currentProduct.supplier || '';
-    document.getElementById('editUnitPrice').value = currentProduct.unitPrice || 0;
-    document.getElementById('editOrderPoint').value = currentProduct.orderPoint || 0;
-    document.getElementById('editTargetStock').value = currentProduct.targetStock || 0;
-    document.getElementById('editModal').classList.add('open');
-  }
-  function closeEditModal() { document.getElementById('editModal').classList.remove('open'); }
-  async function saveProductEdit() {
-    try {
-      const d = await apiCall({
-        action:'updateProductInfo', jan:currentProduct.jan,
-        name: document.getElementById('editName').value.trim(),
-        spec: document.getElementById('editSpec').value.trim(),
-        supplier: document.getElementById('editSupplier').value.trim(),
-        unitPrice: Number(document.getElementById('editUnitPrice').value),
-        orderPoint: Number(document.getElementById('editOrderPoint').value),
-        targetStock: Number(document.getElementById('editTargetStock').value)
-      });
-      closeEditModal(); applyData(d); showToast(d.message);
-    } catch (e) { alert(e.message); }
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
-  // 発注管理＆執行要求書転記サポート
   function renderOrderTab() {
     const needList = products.filter(p => p.status === '要発注');
     const orderedList = products.filter(p => p.status === '発注済');
+
     const badge = document.getElementById('needBadge');
-    badge.textContent = needList.length;
-    badge.classList.toggle('hidden', needList.length === 0);
+    if (needList.length > 0) {
+      badge.textContent = needList.length;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
 
     const needEl = document.getElementById('needOrderList');
-    needEl.innerHTML = needList.length === 0 ? '<p style="font-size:13px; color:var(--muted);">要発注の商品はありません ✨</p>' : '';
-    document.getElementById('orderBatchBar').classList.toggle('hidden', needList.length === 0);
+    needEl.innerHTML = '';
 
-    needList.forEach(p => {
-      const recQty = Math.max(1, (p.targetStock > p.stock ? p.targetStock - p.stock : Math.max(1, p.orderPoint * 2 - p.stock)));
-      const row = document.createElement('div');
-      row.className = 'list-item';
-      row.innerHTML = `
-        <div style="display:flex; align-items:center; gap:10px;">
-          <input type="checkbox" class="wf-chk" data-jan="${esc(p.jan)}" checked>
-          <div style="flex:1;">
-            <div style="font-weight:700;">${esc(p.name)}</div>
-            <div style="font-size:12px; color:var(--muted);">在庫:<strong style="color:var(--danger);">${p.stock}</strong> / 発注点:${p.orderPoint} ${p.supplier ? '/ '+esc(p.supplier) : ''} ${p.unitPrice ? '/ ¥'+p.unitPrice.toLocaleString() : ''}</div>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="number" class="wf-qty" data-jan="${esc(p.jan)}" value="${recQty}" min="1" style="width:60px; padding:6px;">
-            <button class="btn btn-outline btn-xs" onclick="markOrdered('${esc(p.jan)}', this.previousElementSibling.value)">発注済</button>
-          </div>
-        </div>`;
-      needEl.appendChild(row);
-    });
+    const copyBox = document.getElementById('orderCopyBox');
+    const copyBtns = document.getElementById('orderCopyBtns');
+    copyBtns.innerHTML = '';
+
+    if (needList.length === 0) {
+      copyBox.classList.add('hidden');
+      needEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">要発注の商品はありません </p>';
+    } else {
+      copyBox.classList.remove('hidden');
+
+      // 仕入先ごとにグループ化
+      const groups = {};
+      needList.forEach(p => {
+        const key = (p.supplier || '').trim() || '（仕入先未設定）';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      // 5件ごとにコピーボタンを生成
+      Object.keys(groups).forEach(sup => {
+        const items = groups[sup];
+        const totalChunks = Math.ceil(items.length / 5);
+        for (let i = 0; i < totalChunks; i++) {
+          const chunk = items.slice(i * 5, (i + 1) * 5);
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary btn-sm';
+          const partLabel = totalChunks > 1 ? ` (${i + 1}/${totalChunks})` : '';
+          btn.textContent = `📋 ${sup}${partLabel}（${chunk.length}件）`;
+          btn.onclick = () => copyOrderForForm(sup === '（仕入先未設定）' ? '' : sup, chunk);
+          copyBtns.appendChild(btn);
+        }
+      });
+
+      needList.forEach(p => {
+        const recQty = Math.max(1, (p.targetStock > p.stock ? p.targetStock - p.stock : Math.max(1, p.orderPoint * 2 - p.stock)));
+        const row = document.createElement('div');
+        row.className = 'list-item';
+
+        const info = document.createElement('div');
+        info.style.flex = '1';
+        info.innerHTML = `<div style="font-weight:700;">${esc(p.name)}</div>
+          <div style="font-size:12px; color:var(--muted);">在庫: <strong style="color:var(--danger);">${p.stock}</strong> / 発注点: ${p.orderPoint} ${p.supplier ? ' / ' + esc(p.supplier) : ''}</div>`;
+
+        const ctrl = document.createElement('div');
+        ctrl.style.display = 'flex';
+        ctrl.style.gap = '6px';
+        ctrl.style.alignItems = 'center';
+
+        const qtyIn = document.createElement('input');
+        qtyIn.type = 'number';
+        qtyIn.value = recQty;
+        qtyIn.min = 1;
+        qtyIn.dataset.orderJan = p.jan;
+        qtyIn.style.width = '64px';
+        qtyIn.style.padding = '6px';
+
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-primary btn-sm';
+        btn.textContent = '発注済にする';
+        btn.onclick = () => markOrdered(p.jan, Number(qtyIn.value));
+
+        ctrl.append(qtyIn, btn);
+        row.append(info, ctrl);
+        needEl.appendChild(row);
+      });
+    }
 
     const ordEl = document.getElementById('orderedList');
-    ordEl.innerHTML = orderedList.length === 0 ? '<p style="font-size:13px; color:var(--muted);">発注中の商品はありません。</p>' : '';
-    orderedList.forEach(p => {
-      const row = document.createElement('div');
-      row.className = 'list-item flex-between';
-      row.innerHTML = `<div><div style="font-weight:700;">${esc(p.name)}</div><div style="font-size:12px; color:var(--primary);">発注中: <strong>${p.orderedQty}個</strong>（現在庫: ${p.stock}）</div></div>
-        <button class="btn btn-outline btn-sm" onclick="cancelOrder('${esc(p.jan)}','${esc(p.name)}')">取消</button>`;
-      ordEl.appendChild(row);
-    });
-  }
+    ordEl.innerHTML = '';
+    if (orderedList.length === 0) {
+      ordEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">発注中の商品はありません。</p>';
+    } else {
+      orderedList.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const info = document.createElement('div');
+        info.innerHTML = `<div style="font-weight:700;">${esc(p.name)}</div>
+          <div style="font-size:12px; color:var(--primary);">発注中: <strong>${p.orderedQty}個</strong>（現在庫: ${p.stock}）</div>`;
 
-  function openWorkflowModal() {
-    selectedWfItems = [];
-    document.querySelectorAll('.wf-chk:checked').forEach(chk => {
-      const jan = chk.dataset.jan;
-      const p = products.find(x => x.jan === jan);
-      const qty = Number(document.querySelector(`.wf-qty[data-jan="${jan}"]`).value) || 1;
-      if (p) selectedWfItems.push({ ...p, orderQty: qty });
-    });
-    if (selectedWfItems.length === 0) return alert('商品を1つ以上チェックしてください');
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline btn-sm';
+        btn.textContent = '取消';
+        btn.onclick = () => cancelOrder(p.jan, p.name);
 
-    // 業者ごとにグループ化
-    const groups = {};
-    selectedWfItems.forEach(item => {
-      const sup = item.supplier || '（業者未設定）';
-      if (!groups[sup]) groups[sup] = [];
-      groups[sup].push(item);
-    });
-
-    const content = document.getElementById('wfContent');
-    content.innerHTML = '';
-    Object.keys(groups).forEach(sup => {
-      const items = groups[sup];
-      let total = 0;
-      const box = document.createElement('div');
-      box.className = 'wf-box';
-      let html = `<div class="flex-between" style="margin-bottom:6px;"><strong>🏢 業者名：${esc(sup)}</strong><button class="btn btn-outline btn-xs" onclick="copyText('${esc(sup)}','業者名をコピー')">コピー</button></div>`;
-      items.forEach((it, idx) => {
-        const sub = (it.unitPrice || 0) * it.orderQty;
-        total += sub;
-        html += `<div class="wf-line">
-          <div style="flex:1;">
-            <div><strong>${idx+1}. ${esc(it.name)}</strong> ${it.spec ? `(${esc(it.spec)})` : ''}</div>
-            <div style="font-size:12px; color:var(--muted);">数量: ${it.orderQty} / 単価: ¥${(it.unitPrice||0).toLocaleString()} / 金額: ¥${sub.toLocaleString()}</div>
-          </div>
-          <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
-            <button class="btn btn-outline btn-xs" onclick="copyText('${esc(it.name)}','品名をコピー')">品名</button>
-            ${it.spec ? `<button class="btn btn-outline btn-xs" onclick="copyText('${esc(it.spec)}','型式をコピー')">型式</button>` : ''}
-            <button class="btn btn-outline btn-xs" onclick="copyText('${it.orderQty}','数量をコピー')">数量</button>
-            <button class="btn btn-outline btn-xs" onclick="copyText('${it.unitPrice||0}','単価をコピー')">単価</button>
-          </div>
-        </div>`;
+        row.append(info, btn);
+        ordEl.appendChild(row);
       });
-      html += `<div style="text-align:right; margin-top:6px; font-weight:700;">税抜合計：¥${total.toLocaleString()}</div>`;
-      if (items.length > 5) html += `<div style="color:var(--danger); font-size:11px; margin-top:4px;">※執行要求書は1枚5明細までです。分けて申請してください。</div>`;
-      box.innerHTML = html;
-      content.appendChild(box);
-    });
-    document.getElementById('wfModal').classList.add('open');
+    }
   }
-  function closeWfModal() { document.getElementById('wfModal').classList.remove('open'); }
-  function copyWfAllText() {
-    let lines = ['【執行要求書 発注内容】'];
-    selectedWfItems.forEach((it, i) => {
-      const sub = (it.unitPrice || 0) * it.orderQty;
-      lines.push(`${i+1}. 品名:${it.name} / 型式:${it.spec||'-'} / 業者:${it.supplier||'-'} / 数量:${it.orderQty} / 単価:${it.unitPrice||0} / 金額:${sub}`);
-    });
-    copyText(lines.join('\n'), '全明細テキストをコピーしました');
-  }
-  async function completeSelectedOrders() {
-    if (!confirm(`選択した ${selectedWfItems.length}件 を「発注済」にしますか？`)) return;
+
+  async function copyOrderForForm(supplier, items) {
+    const payload = {
+      supplier: supplier,
+      items: items.map(p => {
+        const inputEl = document.querySelector(`input[data-order-jan="${CSS.escape(p.jan)}"]`);
+        const qty = inputEl ? Math.max(1, Number(inputEl.value) || 1) : 1;
+        return { name: p.name, qty: qty };
+      })
+    };
+    const text = 'ZAIKO_ORDER:' + JSON.stringify(payload);
+
     try {
-      const items = selectedWfItems.map(it => ({ jan: it.jan, orderQty: it.orderQty }));
-      const d = await apiCall({ action:'markOrderedBatch', items });
-      closeWfModal(); applyData(d); showToast(d.message);
-    } catch (e) { alert(e.message); }
+      await navigator.clipboard.writeText(text);
+      showToast(`${supplier || '仕入先未設定'}（${items.length}件）をコピーしました！執行要求書を開いてブックマークを押してください`);
+    } catch (e) {
+      document.getElementById('copyFallbackText').value = text;
+      document.getElementById('copyFallbackModal').classList.add('open');
+    }
   }
+
   async function markOrdered(jan, qty) {
-    try { const d = await apiCall({ action:'markOrdered', jan, orderQty: Number(qty) }); applyData(d); showToast(d.message); } catch (e) { alert(e.message); }
+    try {
+      const data = await apiCall({ action: 'markOrdered', jan: jan, orderQty: qty });
+      products = data.products;
+      renderOrderTab();
+      renderList();
+      showToast(data.message || '発注済にしました');
+    } catch (e) {
+      alert(e.message);
+    }
   }
+
   async function cancelOrder(jan, name) {
     if (!confirm(`「${name}」の発注済を取り消しますか？`)) return;
-    try { const d = await apiCall({ action:'cancelOrder', jan }); applyData(d); showToast('発注を取り消しました'); } catch (e) { alert(e.message); }
+    try {
+      const data = await apiCall({ action: 'cancelOrder', jan: jan });
+      products = data.products;
+      renderOrderTab();
+      renderList();
+      showToast('発注を取り消しました');
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
-  // 在庫一覧
   function renderList() {
     const q = (document.getElementById('searchFilter').value || '').toLowerCase();
     const el = document.getElementById('allProductList');
-    const filtered = products.filter(p => p.name.toLowerCase().includes(q) || p.jan.includes(q) || (p.supplier||'').toLowerCase().includes(q));
-    el.innerHTML = filtered.length === 0 ? '<p style="font-size:13px; color:var(--muted);">該当する商品がありません。</p>' : '';
+    el.innerHTML = '';
+
+    const filtered = products.filter(p =>
+      p.name.toLowerCase().includes(q) || p.jan.includes(q) || p.supplier.toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      el.innerHTML = '<p style="font-size:13px; color:var(--muted);">該当する商品がありません。</p>';
+      return;
+    }
+
     filtered.forEach(p => {
       const row = document.createElement('div');
-      row.className = 'list-item flex-between'; row.style.cursor = 'pointer';
-      row.onclick = () => { document.getElementById('janInput').value = p.jan; showProductPanel(p); switchTab('scan', document.querySelectorAll('.tab-btn')[1]); };
-      const bCls = p.status==='要発注' ? 'badge-need' : p.status==='発注済' ? 'badge-ordered' : 'badge-normal';
-      row.innerHTML = `<div style="flex:1;"><div style="font-weight:700;">${esc(p.name)}</div><div style="font-size:12px; color:var(--muted);">${esc(p.jan)} ${p.supplier ? '/ '+esc(p.supplier) : ''}</div></div>
-        <div style="text-align:right;"><div style="font-size:16px; font-weight:700;">${p.stock}</div><span class="badge ${bCls}">${esc(p.status)}</span></div>`;
+      row.className = 'list-item';
+      row.style.cursor = 'pointer';
+      row.onclick = () => {
+        document.getElementById('janInput').value = p.jan;
+        showProductPanel(p);
+        switchTab('scan', document.querySelectorAll('.tab-btn')[0]);
+      };
+
+      const badgeClass = p.status === '要発注' ? 'badge-need' : p.status === '発注済' ? 'badge-ordered' : 'badge-normal';
+      row.innerHTML = `
+        <div style="flex:1;">
+          <div style="font-weight:700;">${esc(p.name)}</div>
+          <div style="font-size:12px; color:var(--muted);">${esc(p.jan)} ${p.supplier ? ' / ' + esc(p.supplier) : ''}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:16px; font-weight:700;">${p.stock}</div>
+          <span class="badge ${badgeClass}">${esc(p.status)}</span>
+        </div>
+      `;
       el.appendChild(row);
     });
   }
 
   function switchTab(name, btnEl) {
     if (name !== 'scan' && isScanning) stopCamera();
-    ['req','scan','order','list'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== name));
+    ['scan', 'order', 'list'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    });
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
   }
+
   function showToast(msg) {
-    const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block';
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
     setTimeout(() => { t.style.display = 'none'; }, 2600);
   }
-  function copyText(txt, msg) {
-    navigator.clipboard.writeText(String(txt)).then(() => showToast(msg || 'コピーしました')).catch(() => prompt('コピーしてください', txt));
-  }
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
   }
 </script>
 </body>
