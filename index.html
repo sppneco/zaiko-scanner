@@ -244,19 +244,11 @@
 
 <!-- タブ3: 発注管理 -->
 <div id="tab-order" class="container hidden">
-  <div class="card" style="border-left:4px solid var(--primary);">
+  <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h2 style="margin:0; font-size:16px;"> 執行要求書へ自動入力（コピー）</h2>
+      <h2 style="margin:0; font-size:16px;"> 要発注リスト（仕入先別・一括発注）</h2>
       <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
     </div>
-    <p style="margin:6px 0 8px; font-size:12px; color:var(--muted);">
-      下のボタンを押してコピーしたあと、執行要求書の新規作成画面にある「在庫アプリ連携」から自動入力してください（1伝票あたり最大5品）。
-    </p>
-    <div id="copyForWorkflowArea"></div>
-  </div>
-
-  <div class="card">
-    <h2 style="margin:0; font-size:16px;"> 要発注リスト（仕入先別・一括発注）</h2>
     <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
 
@@ -272,7 +264,7 @@
   <div class="card">
     <div style="display:flex; gap:8px; margin-bottom:8px;">
       <input type="text" id="searchFilter" placeholder="商品名・JAN・仕入先・型式で検索..." oninput="renderList()">
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"></button>
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
     </div>
     <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px;">
       <select id="statusFilter" onchange="renderList()" style="width:auto; font-size:13px; padding:6px 10px;">
@@ -941,7 +933,7 @@
     }
   }
 
-  // ===== 発注管理タブ（＋執行要求書コピー＆一括発注） =====
+  // ===== 発注管理タブ（仕入先別・一括発注） =====
   function calcRecQty(p) {
     return Math.max(1, (p.targetStock > p.stock ? p.targetStock - p.stock : Math.max(1, p.orderPoint * 2 - p.stock)));
   }
@@ -965,33 +957,9 @@
       if (!groups[sup]) groups[sup] = [];
       groups[sup].push(p);
     });
-
-    // 1. 執行要求書用コピーエリア
-    const copyArea = document.getElementById('copyForWorkflowArea');
-    copyArea.innerHTML = '';
     const suppliers = Object.keys(groups);
-    if (suppliers.length === 0) {
-      copyArea.innerHTML = '<p style="font-size:12px; color:var(--muted); margin:0;">要発注の商品があると、ここにコピー用ボタンが表示されます。</p>';
-    } else {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px;';
-      suppliers.forEach(sup => {
-        const list = groups[sup];
-        // 5件ごとに分割してボタン生成
-        for (let i = 0; i < list.length; i += 5) {
-          const chunk = list.slice(i, i + 5);
-          const partLabel = list.length > 5 ? ` [${i + 1}〜${i + chunk.length}件目]` : '';
-          const btn = document.createElement('button');
-          btn.className = 'btn btn-primary btn-sm';
-          btn.textContent = ` ${sup}（${chunk.length}件）${partLabel}`;
-          btn.onclick = () => copyOrderForWorkflow(sup === '（仕入先未設定）' ? '' : sup, chunk);
-          wrap.appendChild(btn);
-        }
-      });
-      copyArea.appendChild(wrap);
-    }
 
-    // 2. 要発注リスト（仕入先ごと＋一括発注）
+    // 1. 要発注リスト（仕入先ごと＋一括発注）
     const needEl = document.getElementById('needOrderList');
     needEl.innerHTML = '';
     if (needList.length === 0) {
@@ -1054,7 +1022,7 @@
       });
     }
 
-    // 3. 発注済リスト
+    // 2. 発注済リスト
     const ordEl = document.getElementById('orderedList');
     ordEl.innerHTML = '';
     if (orderedList.length === 0) {
@@ -1076,30 +1044,6 @@
         ordEl.appendChild(row);
       });
     }
-  }
-
-  async function copyOrderForWorkflow(supplier, items) {
-    const payload = {
-      supplier: supplier,
-      items: items.map(p => ({
-        name: p.name,
-        spec: p.spec || '',
-        qty: calcRecQty(p),
-        unitPrice: p.unitPrice || 0
-      }))
-    };
-    const text = 'ZAIKO_ORDER:' + JSON.stringify(payload);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    showToast(`コピーしました！（${supplier || '仕入先未設定'}: ${items.length}件）執行要求書画面で「在庫アプリ連携」を押してください`);
   }
 
   async function markOrdered(jan, qty) {
