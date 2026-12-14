@@ -61,7 +61,7 @@
     }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
 
-    #reader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 10px; }
+    #reader, #appReader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 8px; }
     .jan-input-row { display: flex; gap: 6px; margin-top: 10px; }
     .jan-input-row input { flex: 1; }
     .jan-input-row button { width: auto; white-space: nowrap; }
@@ -339,8 +339,15 @@
     <select id="appDept"></select>
     <label>申請者名（必須）</label>
     <input type="text" id="appApplicant" placeholder="例：山田 太郎">
-    <label>商品絞り込み（任意）</label>
-    <input type="text" id="appSearch" placeholder="商品名・型式で絞り込み..." oninput="renderApplyProductOptions()">
+
+    <label>バーコード読取 / 商品絞り込み（任意）</label>
+    <button type="button" id="btnAppCameraToggle" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:6px; padding:9px;" onclick="toggleAppCamera()">📷 カメラで商品をスキャン</button>
+    <div id="appReader" class="hidden"></div>
+    <div class="jan-input-row" style="margin-top:0;">
+      <input type="text" id="appSearch" placeholder="商品名・型式・JAN(リーダー対応)" onfocus="this.select()" oninput="renderApplyProductOptions()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchAppJan(); }">
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearAppSearch()" title="クリア">✕</button>
+    </div>
+
     <label>商品（必須）</label>
     <select id="appJan"></select>
     <label>数量（必須）</label>
@@ -384,6 +391,8 @@
   let currentProduct = null;
   let html5QrCode = null;
   let isScanning = false;
+  let appHtml5QrCode = null;
+  let isAppScanning = false;
   let audioCtx = null;
   let isRequestOnlyMode = false;
 
@@ -879,7 +888,7 @@
   }
 
   function renderApplyProductOptions() {
-    const q = (document.getElementById('appSearch').value || '').toLowerCase();
+    const q = (document.getElementById('appSearch').value || '').trim().toLowerCase();
     const sel = document.getElementById('appJan');
     sel.innerHTML = '';
     const filtered = products.filter(p =>
@@ -899,18 +908,88 @@
     });
   }
 
+  // 払出申請用：カメラJANスキャン
+  async function toggleAppCamera() {
+    initAudio();
+    const readerEl = document.getElementById('appReader');
+    const btn = document.getElementById('btnAppCameraToggle');
+    if (isAppScanning) { await stopAppCamera(); return; }
+
+    readerEl.classList.remove('hidden');
+    btn.textContent = '⏹ カメラを停止';
+    isAppScanning = true;
+
+    appHtml5QrCode = new Html5Qrcode('appReader');
+    try {
+      await appHtml5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 110 }, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+        (decodedText) => {
+          playBeep();
+          stopAppCamera();
+          document.getElementById('appSearch').value = decodedText;
+          searchAppJan();
+        },
+        () => {}
+      );
+    } catch (err) {
+      alert('カメラを起動できませんでした: ' + err);
+      await stopAppCamera();
+    }
+  }
+
+  async function stopAppCamera() {
+    if (appHtml5QrCode && isAppScanning) {
+      try { await appHtml5QrCode.stop(); } catch (e) {}
+      try { appHtml5QrCode.clear(); } catch (e) {}
+    }
+    isAppScanning = false;
+    const readerEl = document.getElementById('appReader');
+    const btn = document.getElementById('btnAppCameraToggle');
+    if (readerEl) readerEl.classList.add('hidden');
+    if (btn) btn.textContent = '📷 カメラで商品をスキャン';
+  }
+
+  function clearAppSearch() {
+    const inp = document.getElementById('appSearch');
+    inp.value = '';
+    renderApplyProductOptions();
+    inp.focus();
+  }
+
+  function searchAppJan() {
+    const inp = document.getElementById('appSearch');
+    const q = inp.value.trim();
+    renderApplyProductOptions();
+    if (!q) return;
+    const found = products.find(p => p.jan === q);
+    if (found) {
+      document.getElementById('appJan').value = found.jan;
+      showToast(`「${found.name}」を選択しました`);
+      inp.select();
+    } else if (document.getElementById('appJan').value) {
+      showToast('該当商品に絞り込みました');
+      inp.select();
+    } else {
+      alert('該当する商品が見つかりませんでした');
+    }
+  }
+
   function openApplyModal() {
     populateApplyFormSelects();
     const cfg = getConfig();
     if (cfg.staff && !document.getElementById('appApplicant').value) {
       document.getElementById('appApplicant').value = cfg.staff;
     }
+    document.getElementById('appSearch').value = '';
+    renderApplyProductOptions();
     document.getElementById('appQty').value = 1;
     document.getElementById('appPurpose').value = '';
     document.getElementById('applyModal').classList.add('open');
   }
 
   function closeApplyModal() {
+    stopAppCamera();
     document.getElementById('applyModal').classList.remove('open');
   }
 
@@ -940,6 +1019,7 @@
     try {
       const data = await apiCall({ action: 'submitRequest', dept, applicant, jan, qty, purpose });
       if (!isRequestOnlyMode) closeApplyModal();
+      document.getElementById('appSearch').value = '';
       document.getElementById('appQty').value = 1;
       document.getElementById('appPurpose').value = '';
       applyStateFromResponse(data);
@@ -966,7 +1046,6 @@
       badge.classList.add('hidden');
     }
 
-    // 仕入先ごとにグループ化
     const groups = {};
     needList.forEach(p => {
       const sup = (p.supplier || '').trim() || '（仕入先未設定）';
@@ -975,7 +1054,6 @@
     });
     const suppliers = Object.keys(groups);
 
-    // 要発注リスト（仕入先ごと＋一括発注）
     const needEl = document.getElementById('needOrderList');
     needEl.innerHTML = '';
     if (needList.length === 0) {
@@ -1038,7 +1116,6 @@
       });
     }
 
-    // 発注済リスト
     const ordEl = document.getElementById('orderedList');
     ordEl.innerHTML = '';
     if (orderedList.length === 0) {
