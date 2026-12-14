@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>物品 払出申請フォーム</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --primary:#0f766e; --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --danger:#dc2626; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:30px; }
+    header { background:var(--primary); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; }
+    header h1 { margin:0; font-size:16px; }
+    .icon-btn { background:rgba(255,255,255,0.2); border:none; color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; cursor:pointer; }
+    .container { padding:12px; max-width:560px; margin:0 auto; }
+    .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+    label { display:block; font-size:12px; font-weight:700; color:var(--muted); margin:12px 0 4px; }
+    input, select, textarea { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px; background:#fff; }
+    .btn { display:inline-flex; justify-content:center; align-items:center; border:none; border-radius:8px; padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; width:100%; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-outline { background:#fff; color:var(--text); border:1px solid #cbd5e1; }
+    .btn-sm { padding:7px 10px; font-size:12px; width:auto; }
+    .qty-control { display:flex; align-items:center; gap:10px; margin-top:4px; }
+    .qty-control button { width:52px; height:44px; font-size:20px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:bold; }
+    .qty-control input { text-align:center; font-size:20px; font-weight:bold; height:44px; }
+    #reader { width:100%; border-radius:8px; overflow:hidden; background:#000; margin-top:8px; }
+    .product-list-box { max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; margin-top:6px; }
+    .prod-opt { padding:10px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+    .prod-opt:last-child { border-bottom:none; }
+    .prod-opt.selected { background:#ccfbf1; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; justify-content:center; align-items:center; z-index:200; padding:14px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { background:#fff; border-radius:12px; padding:16px; width:100%; max-width:420px; }
+    #loading { position:fixed; inset:0; background:rgba(255,255,255,0.75); display:none; justify-content:center; align-items:center; z-index:300; font-weight:bold; color:var(--primary); }
+    .toast { position:fixed; top:64px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; z-index:250; display:none; max-width:90%; text-align:center; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📝 物品 払出申請</h1>
+  <button class="icon-btn" onclick="openSettings()">⚙ 接続設定</button>
+</header>
+<div id="toast" class="toast"></div>
+<div id="loading">送信中...</div>
+
+<div class="container">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:8px 12px; border-radius:8px;">
+      <span style="font-size:12px; color:var(--muted); font-weight:700;">申請日（自動入力）</span>
+      <strong id="todayDate" style="font-size:14px;"></strong>
+    </div>
+
+    <label>部署（必須）</label>
+    <select id="reqDept"><option value="">読み込み中...</option></select>
+
+    <label>申請者名（必須）</label>
+    <input type="text" id="reqApplicant" placeholder="例：山田 太郎">
+
+    <label>商品の選択（検索またはカメラ）</label>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="prodSearch" placeholder="商品名・型式・JANで検索..." oninput="renderProducts()">
+      <button id="btnCam" class="btn btn-outline btn-sm" onclick="toggleCamera()" style="white-space:nowrap;">📷 スキャン</button>
+    </div>
+    <div id="reader" class="hidden"></div>
+    <div id="productBox" class="product-list-box"></div>
+
+    <div id="selectedBanner" class="hidden" style="margin-top:10px; padding:10px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px;">
+      <div style="font-size:11px; color:var(--primary); font-weight:700;">選択中の商品</div>
+      <div id="selName" style="font-weight:700; font-size:15px;"></div>
+      <div id="selStock" style="font-size:12px; color:var(--muted);"></div>
+    </div>
+
+    <label>数量（必須）</label>
+    <div class="qty-control">
+      <button onclick="changeQty(-1)">−</button>
+      <input type="number" id="reqQty" value="1" min="1">
+      <button onclick="changeQty(1)">＋</button>
+    </div>
+
+    <label>使用目的（必須）</label>
+    <input type="text" id="reqPurpose" placeholder="例：〇〇ライン整備用、日常業務など">
+
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="submitRequest()">📩 払出申請を送信する</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h2 style="margin:0; font-size:15px;">📋 最近の申請状況</h2>
+      <button class="btn btn-outline btn-sm" onclick="loadData()">🔄 更新</button>
+    </div>
+    <div id="recentList" style="font-size:13px;"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 style="margin:0 0 8px; font-size:17px;">⚙ 接続設定</h2>
+    <p style="margin:0 0 8px; font-size:12px; color:var(--muted);">管理者から共有されたURLから開くと自動入力されます。</p>
+    <label>GAS ウェブアプリURL</label><input type="url" id="cfgUrl">
+    <label>パスコード</label><input type="password" id="cfgPass">
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeSettings()">閉じる</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let products = [], departments = [], requests = [], selectedJan = '', html5QrCode = null, isScanning = false;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const d = new Date();
+    document.getElementById('todayDate').textContent = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+
+    // URLパラメータから自動設定
+    const params = new URLSearchParams(location.search);
+    if (params.get('url')) localStorage.setItem('req_url', params.get('url'));
+    if (params.get('pass')) localStorage.setItem('req_pass', params.get('pass'));
+
+    document.getElementById('reqApplicant').value = localStorage.getItem('req_applicant') || '';
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.pass) openSettings();
+    else loadData();
+  });
+
+  function getConfig() {
+    return {
+      url: localStorage.getItem('req_url') || localStorage.getItem('inv_url') || '',
+      pass: localStorage.getItem('req_pass') || localStorage.getItem('inv_pass') || ''
+    };
+  }
+  function openSettings() {
+    const c = getConfig();
+    document.getElementById('cfgUrl').value = c.url;
+    document.getElementById('cfgPass').value = c.pass;
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+  function saveSettings() {
+    const u = document.getElementById('cfgUrl').value.trim(), p = document.getElementById('cfgPass').value.trim();
+    if (!u || !p) return alert('URLとパスコードを入力してください');
+    localStorage.setItem('req_url', u); localStorage.setItem('req_pass', p);
+    closeSettings(); loadData();
+  }
+
+  async function apiCall(payload) {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.pass) { openSettings(); throw new Error('接続設定を行ってください'); }
+    document.getElementById('loading').style.display = 'flex';
+    try {
+      const res = await fetch(cfg.url, {
+        method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, passcode: cfg.pass })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '通信エラー');
+      return data;
+    } finally { document.getElementById('loading').style.display = 'none'; }
+  }
+
+  async function loadData() {
+    try {
+      const d = await apiCall({ action:'getAll' });
+      products = d.products || [];
+      departments = d.departments || [];
+      requests = d.requests || [];
+      renderDepts();
+      renderProducts();
+      renderRecent();
+    } catch (e) { alert(e.message); }
+  }
+
+  function renderDepts() {
+    const sel = document.getElementById('reqDept');
+    const saved = localStorage.getItem('req_dept') || '';
+    sel.innerHTML = '<option value="">-- 部署を選択 --</option>';
+    departments.forEach(dep => {
+      const opt = document.createElement('option');
+      opt.value = dep; opt.textContent = dep;
+      if (dep === saved) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderProducts() {
+    const q = (document.getElementById('prodSearch').value || '').toLowerCase();
+    const box = document.getElementById('productBox');
+    const filtered = products.filter(p => p.name.toLowerCase().includes(q) || p.jan.includes(q) || (p.spec||'').toLowerCase().includes(q));
+    box.innerHTML = filtered.length === 0 ? '<div style="padding:10px; font-size:13px; color:var(--muted);">該当商品なし</div>' : '';
+    filtered.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'prod-opt' + (p.jan === selectedJan ? ' selected' : '');
+      div.onclick = () => selectProduct(p.jan);
+      div.innerHTML = `<div><div style="font-weight:700; font-size:14px;">${esc(p.name)}</div><div style="font-size:11px; color:var(--muted);">${esc(p.spec||'')} / ${esc(p.jan)}</div></div>
+        <div style="font-size:12px; font-weight:700; color:${p.stock>0 ? 'var(--primary)' : 'var(--danger)'};">在庫:${p.stock}</div>`;
+      box.appendChild(div);
+    });
+  }
+
+  function selectProduct(jan) {
+    const p = products.find(x => x.jan === jan);
+    if (!p) return alert('マスタに未登録の商品です（JAN: ' + jan + '）');
+    selectedJan = jan;
+    document.getElementById('selectedBanner').classList.remove('hidden');
+    document.getElementById('selName').textContent = p.name + (p.spec ? ` (${p.spec})` : '');
+    document.getElementById('selStock').textContent = `現在庫：${p.stock}個`;
+    renderProducts();
+  }
+
+  async function toggleCamera() {
+    const rEl = document.getElementById('reader'), btn = document.getElementById('btnCam');
+    if (isScanning) { await stopCamera(); return; }
+    rEl.classList.remove('hidden'); btn.textContent = '⏹ 停止'; isScanning = true;
+    html5QrCode = new Html5Qrcode('reader');
+    try {
+      await html5QrCode.start({ facingMode:'environment' }, { fps:10, qrbox:{ width:250, height:110 } },
+        txt => { stopCamera(); document.getElementById('prodSearch').value = txt; selectProduct(txt); }, () => {});
+    } catch (e) { alert('カメラを起動できません: ' + e); await stopCamera(); }
+  }
+  async function stopCamera() {
+    if (html5QrCode && isScanning) { try { await html5QrCode.stop(); } catch(e){} try { html5QrCode.clear(); } catch(e){} }
+    isScanning = false; document.getElementById('reader').classList.add('hidden');
+    document.getElementById('btnCam').textContent = '📷 スキャン';
+  }
+
+  function changeQty(d) {
+    const i = document.getElementById('reqQty');
+    i.value = Math.max(1, (Number(i.value) || 1) + d);
+  }
+
+  async function submitRequest() {
+    const dept = document.getElementById('reqDept').value;
+    const applicant = document.getElementById('reqApplicant').value.trim();
+    const qty = Number(document.getElementById('reqQty').value);
+    const purpose = document.getElementById('reqPurpose').value.trim();
+
+    if (!dept) return alert('部署を選択してください');
+    if (!applicant) return alert('申請者名を入力してください');
+    if (!selectedJan) return alert('商品を選択してください');
+    if (!qty || qty <= 0) return alert('数量を正しく入力してください');
+    if (!purpose) return alert('使用目的を入力してください');
+
+    localStorage.setItem('req_dept', dept);
+    localStorage.setItem('req_applicant', applicant);
+
+    try {
+      const d = await apiCall({ action:'submitRequest', jan:selectedJan, dept, applicant, qty, purpose });
+      requests = d.requests || [];
+      renderRecent();
+      document.getElementById('reqQty').value = 1;
+      document.getElementById('reqPurpose').value = '';
+      showToast(d.message || '申請を送信しました！');
+    } catch (e) { alert(e.message); }
+  }
+
+  function renderRecent() {
+    const el = document.getElementById('recentList');
+    const list = requests.slice(0, 10);
+    el.innerHTML = list.length === 0 ? '<p style="color:var(--muted);">申請履歴はありません。</p>' : '';
+    list.forEach(r => {
+      const color = r.status==='申請中' ? '#d97706' : r.status==='払出済' ? '#16a34a' : '#64748b';
+      const bg = r.status==='申請中' ? '#fef3c7' : r.status==='払出済' ? '#dcfce7' : '#e2e8f0';
+      const div = document.createElement('div');
+      div.style.cssText = 'padding:8px 0; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;';
+      div.innerHTML = `<div><strong>${esc(r.name)}</strong> × ${r.qty}<div style="font-size:11px; color:var(--muted);">${esc(r.dept)} ${esc(r.applicant)} / ${esc(r.createdAt)}</div></div>
+        <span class="badge" style="background:${bg}; color:${color};">${esc(r.status)}</span>`;
+      el.appendChild(div);
+    });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+</script>
+</body>
+</html>
