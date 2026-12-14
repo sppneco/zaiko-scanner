@@ -62,7 +62,7 @@
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
 
     #reader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 10px; }
-    .jan-input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .jan-input-row { display: flex; gap: 6px; margin-top: 10px; }
     .jan-input-row input { flex: 1; }
     .jan-input-row button { width: auto; white-space: nowrap; }
 
@@ -134,7 +134,7 @@
 <body>
 
 <header>
-  <h1 id="headerTitle"> 在庫・払出・発注管理</h1>
+  <h1 id="headerTitle">📦 在庫・払出・発注管理</h1>
   <div class="header-right">
     <span id="headerStaff">未設定</span>
     <button class="icon-btn" onclick="openSettings()">⚙ 設定</button>
@@ -147,11 +147,12 @@
 <!-- タブ1: スキャン＆入出庫 -->
 <div id="tab-scan" class="container">
   <div class="card">
-    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()"> カメラでJANスキャン</button>
+    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()">📷 カメラでJANスキャン</button>
     <div id="reader" class="hidden"></div>
 
     <div class="jan-input-row">
-      <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / Bluetoothリーダー" onkeydown="if(event.key==='Enter') searchJan();">
+      <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / バーコードリーダー" onfocus="this.select()" onkeydown="if(event.key==='Enter') searchJan();">
+      <button class="btn btn-outline btn-sm" onclick="clearJan()" title="クリア">✕</button>
       <button class="btn btn-outline btn-sm" onclick="searchJan()">検索</button>
     </div>
   </div>
@@ -227,41 +228,33 @@
 <div id="tab-request" class="container hidden">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <h2 style="margin:0; font-size:16px;"> 払出申請の受付</h2>
+      <h2 style="margin:0; font-size:16px;">📝 払出申請の受付</h2>
       <div style="display:flex; gap:6px;">
         <button class="btn btn-teal btn-sm" onclick="openApplyModal()">＋ 新規申請</button>
-        <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
+        <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
       </div>
     </div>
     <div id="pendingRequestList" style="margin-top:8px;"></div>
   </div>
 
   <div class="card">
-    <h2 style="margin:0; font-size:16px;"> 最近の処理履歴（払出済・却下）</h2>
+    <h2 style="margin:0; font-size:16px;">📜 最近の処理履歴（払出済・却下）</h2>
     <div id="historyRequestList" style="margin-top:8px;"></div>
   </div>
 </div>
 
 <!-- タブ3: 発注管理 -->
 <div id="tab-order" class="container hidden">
-  <div class="card" style="border-left:4px solid var(--primary);">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h2 style="margin:0; font-size:16px;"> 執行要求書へ自動入力（コピー）</h2>
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
-    </div>
-    <p style="margin:6px 0 8px; font-size:12px; color:var(--muted);">
-      下のボタンを押してコピーしたあと、執行要求書の新規作成画面でブックマークを押すと自動入力されます（1伝票あたり最大5品）。
-    </p>
-    <div id="copyForWorkflowArea"></div>
-  </div>
-
   <div class="card">
-    <h2 style="margin:0; font-size:16px;"> 要発注リスト（仕入先別・一括発注）</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:16px;">🛒 要発注リスト（仕入先別・一括発注）</h2>
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
+    </div>
     <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
 
   <div class="card">
-    <h2 style="margin:0; font-size:16px;"> 発注済（入荷待ち）</h2>
+    <h2 style="margin:0; font-size:16px;">🚚 発注済（入荷待ち）</h2>
     <p style="margin:4px 0 8px; font-size:12px; color:var(--muted);">入荷したらスキャンタブから「入庫（＋）」すると自動で完了します。</p>
     <div id="orderedList"></div>
   </div>
@@ -290,7 +283,7 @@
 <!-- 現場専用 払出申請モード（?mode=request で起動、または設定から切替） -->
 <div id="applyOnlyView" class="container hidden">
   <div class="card">
-    <h2 style="margin:0 0 6px; font-size:18px; color:var(--teal);"> 物品 払出申請フォーム</h2>
+    <h2 style="margin:0 0 6px; font-size:18px; color:var(--teal);">📝 物品 払出申請フォーム</h2>
     <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">必要な物品を選んで申請してください。業務課より払い出します。</p>
     <div id="inlineApplyFormContainer"></div>
   </div>
@@ -341,7 +334,7 @@
 <!-- 新規払出申請モーダル -->
 <div id="applyModal" class="modal-backdrop">
   <div class="modal">
-    <h2 style="margin:0 0 8px; font-size:18px; color:var(--teal);"> 新規 払出申請</h2>
+    <h2 style="margin:0 0 8px; font-size:18px; color:var(--teal);">📝 新規 払出申請</h2>
     <label>部署（必須）</label>
     <select id="appDept"></select>
     <label>申請者名（必須）</label>
@@ -412,7 +405,7 @@
 
   function applyViewMode() {
     if (isRequestOnlyMode) {
-      document.getElementById('headerTitle').textContent = ' 物品 払出申請';
+      document.getElementById('headerTitle').textContent = '📝 物品 払出申請';
       ['tab-scan', 'tab-request', 'tab-order', 'tab-list', 'tabBar'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
@@ -420,7 +413,7 @@
       const cfg = getConfig();
       if (cfg.staff) document.getElementById('appApplicant').value = cfg.staff;
     } else {
-      document.getElementById('headerTitle').textContent = ' 在庫・払出・発注管理';
+      document.getElementById('headerTitle').textContent = '📦 在庫・払出・発注管理';
       document.getElementById('applyOnlyView').classList.add('hidden');
       document.getElementById('tabBar').classList.remove('hidden');
       switchTab('scan', document.querySelectorAll('.tab-btn')[0]);
@@ -574,20 +567,33 @@
     isScanning = false;
     document.getElementById('reader').classList.add('hidden');
     const btn = document.getElementById('btnCameraToggle');
-    btn.textContent = ' カメラでJANスキャン';
+    btn.textContent = '📷 カメラでJANスキャン';
     btn.classList.replace('btn-outline', 'btn-primary');
   }
 
+  function clearJan() {
+    const inp = document.getElementById('janInput');
+    inp.value = '';
+    inp.focus();
+  }
+
   function searchJan() {
-    const jan = document.getElementById('janInput').value.trim();
+    const inp = document.getElementById('janInput');
+    const jan = inp.value.trim();
     if (!jan) return;
     if (jan.startsWith('http')) {
       alert('ここにはJANコードを入力してください。\nGASのURLは右上の「⚙ 設定」から登録します。');
       return;
     }
     const found = products.find(p => p.jan === jan);
-    if (found) showProductPanel(found);
-    else showRegisterPanel(jan);
+    if (found) {
+      showProductPanel(found);
+      inp.focus();
+      inp.select();
+    } else {
+      showRegisterPanel(jan);
+      document.getElementById('regName').focus();
+    }
   }
 
   function showProductPanel(p) {
@@ -707,6 +713,7 @@
         memo: memo
       });
       applyStateFromResponse(data);
+      clearJan();
       showToast(data.message || '更新しました');
     } catch (e) {
       alert(e.message);
@@ -733,6 +740,7 @@
       applyStateFromResponse(data);
       const created = products.find(p => p.jan === jan);
       if (created) showProductPanel(created);
+      clearJan();
       showToast('商品を登録しました');
     } catch (e) {
       alert(e.message);
@@ -755,7 +763,7 @@
     const pendingEl = document.getElementById('pendingRequestList');
     pendingEl.innerHTML = '';
     if (pending.length === 0) {
-      pendingEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">現在、未処理の申請はありません </p>';
+      pendingEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">現在、未処理の申請はありません 🎉</p>';
     } else {
       pending.forEach(r => {
         const prod = products.find(p => p.jan === r.jan);
@@ -941,7 +949,7 @@
     }
   }
 
-  // ===== 発注管理タブ（＋執行要求書コピー＆一括発注） =====
+  // ===== 発注管理タブ =====
   function calcRecQty(p) {
     return Math.max(1, (p.targetStock > p.stock ? p.targetStock - p.stock : Math.max(1, p.orderPoint * 2 - p.stock)));
   }
@@ -965,37 +973,13 @@
       if (!groups[sup]) groups[sup] = [];
       groups[sup].push(p);
     });
-
-    // 1. 執行要求書用コピーエリア
-    const copyArea = document.getElementById('copyForWorkflowArea');
-    copyArea.innerHTML = '';
     const suppliers = Object.keys(groups);
-    if (suppliers.length === 0) {
-      copyArea.innerHTML = '<p style="font-size:12px; color:var(--muted); margin:0;">要発注の商品があると、ここにコピー用ボタンが表示されます。</p>';
-    } else {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px;';
-      suppliers.forEach(sup => {
-        const list = groups[sup];
-        // 5件ごとに分割してボタン生成
-        for (let i = 0; i < list.length; i += 5) {
-          const chunk = list.slice(i, i + 5);
-          const partLabel = list.length > 5 ? ` [${i + 1}〜${i + chunk.length}件目]` : '';
-          const btn = document.createElement('button');
-          btn.className = 'btn btn-primary btn-sm';
-          btn.textContent = `📋 ${sup}（${chunk.length}件）${partLabel}`;
-          btn.onclick = () => copyOrderForWorkflow(sup === '（仕入先未設定）' ? '' : sup, chunk);
-          wrap.appendChild(btn);
-        }
-      });
-      copyArea.appendChild(wrap);
-    }
 
-    // 2. 要発注リスト（仕入先ごと＋一括発注）
+    // 要発注リスト（仕入先ごと＋一括発注）
     const needEl = document.getElementById('needOrderList');
     needEl.innerHTML = '';
     if (needList.length === 0) {
-      needEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">要発注の商品はありません </p>';
+      needEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">要発注の商品はありません 🎉</p>';
     } else {
       suppliers.forEach(sup => {
         const list = groups[sup];
@@ -1054,7 +1038,7 @@
       });
     }
 
-    // 3. 発注済リスト
+    // 発注済リスト
     const ordEl = document.getElementById('orderedList');
     ordEl.innerHTML = '';
     if (orderedList.length === 0) {
@@ -1076,30 +1060,6 @@
         ordEl.appendChild(row);
       });
     }
-  }
-
-  async function copyOrderForWorkflow(supplier, items) {
-    const payload = {
-      supplier: supplier,
-      items: items.map(p => ({
-        name: p.name,
-        spec: p.spec || '',
-        qty: calcRecQty(p),
-        unitPrice: p.unitPrice || 0
-      }))
-    };
-    const text = 'ZAIKO_ORDER:' + JSON.stringify(payload);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    showToast(`コピーしました！（${supplier || '仕入先未設定'}: ${items.length}件）執行要求書画面でブックマークを押してください`);
   }
 
   async function markOrdered(jan, qty) {
