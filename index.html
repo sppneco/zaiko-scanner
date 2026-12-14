@@ -61,9 +61,9 @@
     }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
 
-    #reader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 10px; }
+    #reader, #appReader { width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-top: 8px; }
     .jan-input-row { display: flex; gap: 6px; margin-top: 10px; }
-    .jan-input-row input { flex: 1; ime-mode: disabled; }
+    .jan-input-row input { flex: 1; }
     .jan-input-row button { width: auto; white-space: nowrap; }
 
     .badge {
@@ -151,8 +151,8 @@
     <div id="reader" class="hidden"></div>
 
     <div class="jan-input-row">
-      <input type="text" id="janInput" inputmode="numeric" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="JAN手入力 / バーコードリーダー" onkeydown="if(event.key==='Enter') searchJan();">
-      <button class="btn btn-outline btn-sm" onclick="clearJanInput()" title="クリア">×</button>
+      <input type="text" id="janInput" inputmode="numeric" autocomplete="off" placeholder="JAN手入力 / バーコードリーダー" onfocus="this.select()" onkeydown="if(event.key==='Enter') searchJan();">
+      <button class="btn btn-outline btn-sm" onclick="clearJan()" title="クリア">✕</button>
       <button class="btn btn-outline btn-sm" onclick="searchJan()">検索</button>
     </div>
   </div>
@@ -206,7 +206,7 @@
     <h3 style="margin:0 0 6px; color:var(--primary);">✨ 未登録の商品です</h3>
     <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">このまま商品マスタへ登録できます。</p>
     <label>JANコード（必須）</label>
-    <input type="text" id="regJan" inputmode="numeric" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+    <input type="text" id="regJan" autocomplete="off">
     <label>商品名（必須）</label>
     <input type="text" id="regName" placeholder="例：ベッセルドライバー">
     <label>型式・仕様</label>
@@ -228,7 +228,7 @@
 <div id="tab-request" class="container hidden">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <h2 style="margin:0; font-size:16px;">📋 払出申請の受付</h2>
+      <h2 style="margin:0; font-size:16px;">📝 払出申請の受付</h2>
       <div style="display:flex; gap:6px;">
         <button class="btn btn-teal btn-sm" onclick="openApplyModal()">＋ 新規申請</button>
         <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
@@ -245,19 +245,11 @@
 
 <!-- タブ3: 発注管理 -->
 <div id="tab-order" class="container hidden">
-  <div class="card" style="border-left:4px solid var(--primary);">
+  <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h2 style="margin:0; font-size:16px;">📄 執行要求書へ自動入力（コピー）</h2>
+      <h2 style="margin:0; font-size:16px;">🛒 要発注リスト（仕入先別・一括発注）</h2>
       <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
     </div>
-    <p style="margin:6px 0 8px; font-size:12px; color:var(--muted);">
-      下のボタンを押してコピーしたあと、執行要求書の新規作成画面でブックマークを押すと自動入力されます（1伝票あたり最大5品）。
-    </p>
-    <div id="copyForWorkflowArea"></div>
-  </div>
-
-  <div class="card">
-    <h2 style="margin:0; font-size:16px;">🛒 要発注リスト（仕入先別・一括発注）</h2>
     <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
 
@@ -272,7 +264,7 @@
 <div id="tab-list" class="container hidden">
   <div class="card">
     <div style="display:flex; gap:8px; margin-bottom:8px;">
-      <input type="text" id="searchFilter" placeholder="商品名・JAN・仕入先・型式で検索..." oninput="renderList()">
+      <input type="text" id="searchFilter" autocomplete="off" placeholder="商品名・JAN・仕入先・型式で検索..." oninput="renderList()">
       <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄</button>
     </div>
     <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px;">
@@ -291,7 +283,7 @@
 <!-- 現場専用 払出申請モード（?mode=request で起動、または設定から切替） -->
 <div id="applyOnlyView" class="container hidden">
   <div class="card">
-    <h2 style="margin:0 0 6px; font-size:18px; color:var(--teal);">📋 物品 払出申請フォーム</h2>
+    <h2 style="margin:0 0 6px; font-size:18px; color:var(--teal);">📝 物品 払出申請フォーム</h2>
     <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">必要な物品を選んで申請してください。業務課より払い出します。</p>
     <div id="inlineApplyFormContainer"></div>
   </div>
@@ -303,7 +295,7 @@
     <span class="tab-ico">📷</span><span>スキャン</span>
   </button>
   <button class="tab-btn" onclick="switchTab('request', this)">
-    <span class="tab-ico">📋</span><span>申請受付</span>
+    <span class="tab-ico">📝</span><span>申請受付</span>
     <span id="reqBadge" class="tab-count hidden">0</span>
   </button>
   <button class="tab-btn" onclick="switchTab('order', this)">
@@ -342,13 +334,20 @@
 <!-- 新規払出申請モーダル -->
 <div id="applyModal" class="modal-backdrop">
   <div class="modal">
-    <h2 style="margin:0 0 8px; font-size:18px; color:var(--teal);">📋 新規 払出申請</h2>
+    <h2 style="margin:0 0 8px; font-size:18px; color:var(--teal);">📝 新規 払出申請</h2>
     <label>部署（必須）</label>
     <select id="appDept"></select>
     <label>申請者名（必須）</label>
     <input type="text" id="appApplicant" placeholder="例：山田 太郎">
-    <label>商品絞り込み（任意）</label>
-    <input type="text" id="appSearch" placeholder="商品名・型式・JANで絞り込み..." oninput="renderApplyProductOptions()">
+
+    <label>バーコード読取 / 商品絞り込み（任意）</label>
+    <button type="button" id="btnAppCameraToggle" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:6px; padding:9px;" onclick="toggleAppCamera()">📷 カメラで商品をスキャン</button>
+    <div id="appReader" class="hidden"></div>
+    <div class="jan-input-row" style="margin-top:0;">
+      <input type="text" id="appSearch" autocomplete="off" placeholder="商品名・型式・JAN(リーダー対応)" onfocus="this.select()" oninput="renderApplyProductOptions()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchAppJan(); }">
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearAppSearch()" title="クリア">✕</button>
+    </div>
+
     <label>商品（必須）</label>
     <select id="appJan"></select>
     <label>数量（必須）</label>
@@ -368,19 +367,16 @@
     <h2 style="margin:0 0 8px; font-size:18px;">⚙ 接続設定</h2>
     <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">設定はこの端末のブラウザ内にのみ保存されます。</p>
     <label>担当者名（自分の名前）</label>
-    <input type="text" id="cfgStaff" placeholder="例：宮﨑">
+    <input type="text" id="cfgStaff" autocomplete="off" placeholder="例：宮﨑">
     <label>GAS ウェブアプリURL（https://script.google.com/...）</label>
-    <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <input type="url" id="cfgUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
     <label>パスコード</label>
-    <input type="password" id="cfgPass" placeholder="設定した合言葉を入力">
+    <input type="password" id="cfgPass" autocomplete="off" placeholder="設定した合言葉を入力">
     <label>表示モード</label>
     <select id="cfgMode">
       <option value="admin">管理者モード（スキャン・申請受付・発注・一覧）</option>
       <option value="request">現場スタッフ用（払出申請フォームのみ）</option>
     </select>
-    <p id="cfgModeNote" class="hidden" style="margin:4px 0 0; font-size:11px; color:var(--teal);">
-      ※現場専用URL（?mode=request）で開いているため、現場モードで固定されています。
-    </p>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button class="btn btn-outline" onclick="closeSettings()">閉じる</button>
       <button class="btn btn-primary" onclick="saveSettings()">保存して接続</button>
@@ -395,32 +391,19 @@
   let currentProduct = null;
   let html5QrCode = null;
   let isScanning = false;
+  let appHtml5QrCode = null;
+  let isAppScanning = false;
   let audioCtx = null;
   let isRequestOnlyMode = false;
 
-  // 全角英数字・全角ハイフン・空白を半角へ正規化
-  function normalizeJan(str) {
-    return String(str || '')
-      .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-      .replace(/[ー－―‐]/g, '-')
-      .replace(/\s+/g, '')
-      .trim();
-  }
-
-  function getUrlModeParam() {
-    const urlParams = new URLSearchParams(window.location.search);
-    return (urlParams.get('mode') || '').trim().toLowerCase();
-  }
-
-  function detectRequestOnlyMode() {
-    const modeParam = getUrlModeParam();
-    if (modeParam === 'request') return true;
-    if (modeParam === 'admin') return false;
-    return (localStorage.getItem('inv_mode') || 'admin') === 'request';
-  }
-
   window.addEventListener('DOMContentLoaded', () => {
-    isRequestOnlyMode = detectRequestOnlyMode();
+    document.getElementById('janInput').value = '';
+    document.getElementById('appSearch').value = '';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const modeParam = urlParams.get('mode');
+    const savedMode = localStorage.getItem('inv_mode') || 'admin';
+    isRequestOnlyMode = (modeParam === 'request') || (!modeParam && savedMode === 'request');
     applyViewMode();
 
     const cfg = getConfig();
@@ -434,19 +417,14 @@
 
   function applyViewMode() {
     if (isRequestOnlyMode) {
-      if (isScanning) stopCamera();
-      document.getElementById('headerTitle').textContent = '📋 物品 払出申請';
+      document.getElementById('headerTitle').textContent = '📝 物品 払出申請';
       ['tab-scan', 'tab-request', 'tab-order', 'tab-list', 'tabBar'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById('applyOnlyView').classList.remove('hidden');
-      renderInlineApplyView();
       const cfg = getConfig();
-      if (cfg.staff && !document.getElementById('appApplicant').value) {
-        document.getElementById('appApplicant').value = cfg.staff;
-      }
+      if (cfg.staff) document.getElementById('appApplicant').value = cfg.staff;
     } else {
-      restoreApplyModalIfNeeded();
       document.getElementById('headerTitle').textContent = '📦 在庫・払出・発注管理';
       document.getElementById('applyOnlyView').classList.add('hidden');
       document.getElementById('tabBar').classList.remove('hidden');
@@ -465,22 +443,10 @@
 
   function openSettings() {
     const cfg = getConfig();
-    const urlMode = getUrlModeParam();
     document.getElementById('cfgStaff').value = cfg.staff;
     document.getElementById('cfgUrl').value = cfg.url;
     document.getElementById('cfgPass').value = cfg.pass;
-
-    const modeSelect = document.getElementById('cfgMode');
-    const modeNote = document.getElementById('cfgModeNote');
-    if (urlMode === 'request') {
-      modeSelect.value = 'request';
-      modeSelect.disabled = true;
-      modeNote.classList.remove('hidden');
-    } else {
-      modeSelect.disabled = false;
-      modeSelect.value = isRequestOnlyMode ? 'request' : 'admin';
-      modeNote.classList.add('hidden');
-    }
+    document.getElementById('cfgMode').value = isRequestOnlyMode ? 'request' : 'admin';
     document.getElementById('settingsModal').classList.add('open');
   }
 
@@ -492,9 +458,7 @@
     const staff = document.getElementById('cfgStaff').value.trim();
     const url = document.getElementById('cfgUrl').value.trim();
     const pass = document.getElementById('cfgPass').value.trim();
-    const urlMode = getUrlModeParam();
-    const mode = (urlMode === 'request') ? 'request' : document.getElementById('cfgMode').value;
-
+    const mode = document.getElementById('cfgMode').value;
     if (!staff || !url || !pass) {
       alert('すべての項目を入力してください。');
       return;
@@ -502,11 +466,9 @@
     localStorage.setItem('inv_staff', staff);
     localStorage.setItem('inv_url', url);
     localStorage.setItem('inv_pass', pass);
-    if (urlMode !== 'request') {
-      localStorage.setItem('inv_mode', mode);
-    }
+    localStorage.setItem('inv_mode', mode);
     document.getElementById('headerStaff').textContent = staff;
-    isRequestOnlyMode = detectRequestOnlyMode();
+    isRequestOnlyMode = (mode === 'request');
     applyViewMode();
     closeSettings();
     fetchAllData();
@@ -543,8 +505,7 @@
     renderOrderTab();
     renderList();
     if (currentProduct) {
-      const targetJan = normalizeJan(currentProduct.jan);
-      const updated = products.find(p => normalizeJan(p.jan) === targetJan);
+      const updated = products.find(p => p.jan === currentProduct.jan);
       if (updated) showProductPanel(updated);
     }
     if (isRequestOnlyMode) {
@@ -599,7 +560,7 @@
         (decodedText) => {
           playBeep();
           stopCamera();
-          document.getElementById('janInput').value = normalizeJan(decodedText);
+          document.getElementById('janInput').value = decodedText;
           searchJan();
         },
         () => {}
@@ -622,24 +583,29 @@
     btn.classList.replace('btn-outline', 'btn-primary');
   }
 
-  function clearJanInput() {
-    const inputEl = document.getElementById('janInput');
-    inputEl.value = '';
-    inputEl.focus();
+  function clearJan() {
+    const inp = document.getElementById('janInput');
+    inp.value = '';
+    inp.focus();
   }
 
   function searchJan() {
-    const inputEl = document.getElementById('janInput');
-    const jan = normalizeJan(inputEl.value);
-    inputEl.value = jan;
+    const inp = document.getElementById('janInput');
+    const jan = inp.value.trim();
     if (!jan) return;
     if (jan.startsWith('http')) {
       alert('ここにはJANコードを入力してください。\nGASのURLは右上の「⚙ 設定」から登録します。');
       return;
     }
-    const found = products.find(p => normalizeJan(p.jan) === jan);
-    if (found) showProductPanel(found);
-    else showRegisterPanel(jan);
+    const found = products.find(p => p.jan === jan);
+    if (found) {
+      showProductPanel(found);
+      inp.focus();
+      inp.select();
+    } else {
+      showRegisterPanel(jan);
+      document.getElementById('regName').focus();
+    }
   }
 
   function showProductPanel(p) {
@@ -647,7 +613,7 @@
     document.getElementById('registerPanel').classList.add('hidden');
     document.getElementById('productPanel').classList.remove('hidden');
 
-    document.getElementById('pJan').textContent = 'JAN: ' + normalizeJan(p.jan);
+    document.getElementById('pJan').textContent = 'JAN: ' + p.jan;
     document.getElementById('pName').textContent = p.name;
     document.getElementById('pSpec').textContent = p.spec ? '型式・仕様: ' + p.spec : '';
     document.getElementById('pSupplier').textContent = p.supplier ? '仕入先: ' + p.supplier : '';
@@ -686,7 +652,7 @@
     currentProduct = null;
     document.getElementById('productPanel').classList.add('hidden');
     document.getElementById('registerPanel').classList.remove('hidden');
-    document.getElementById('regJan').value = normalizeJan(jan || '');
+    document.getElementById('regJan').value = jan || '';
     document.getElementById('regName').value = '';
     document.getElementById('regSpec').value = '';
     document.getElementById('regSupplier').value = '';
@@ -702,7 +668,7 @@
 
   function openEditProduct() {
     if (!currentProduct) return;
-    document.getElementById('editJanLabel').textContent = 'JAN: ' + normalizeJan(currentProduct.jan);
+    document.getElementById('editJanLabel').textContent = 'JAN: ' + currentProduct.jan;
     document.getElementById('editName').value = currentProduct.name;
     document.getElementById('editSpec').value = currentProduct.spec || '';
     document.getElementById('editSupplier').value = currentProduct.supplier || '';
@@ -759,6 +725,7 @@
         memo: memo
       });
       applyStateFromResponse(data);
+      clearJan();
       showToast(data.message || '更新しました');
     } catch (e) {
       alert(e.message);
@@ -766,9 +733,7 @@
   }
 
   async function submitRegister() {
-    const regJanEl = document.getElementById('regJan');
-    const jan = normalizeJan(regJanEl.value);
-    regJanEl.value = jan;
+    const jan = document.getElementById('regJan').value.trim();
     const name = document.getElementById('regName').value.trim();
     if (!jan || !name) { alert('JANコードと商品名は必須です'); return; }
 
@@ -785,8 +750,9 @@
         targetStock: Number(document.getElementById('regTargetStock').value) || 0
       });
       applyStateFromResponse(data);
-      const created = products.find(p => normalizeJan(p.jan) === jan);
+      const created = products.find(p => p.jan === jan);
       if (created) showProductPanel(created);
+      clearJan();
       showToast('商品を登録しました');
     } catch (e) {
       alert(e.message);
@@ -812,7 +778,7 @@
       pendingEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">現在、未処理の申請はありません 🎉</p>';
     } else {
       pending.forEach(r => {
-        const prod = products.find(p => normalizeJan(p.jan) === normalizeJan(r.jan));
+        const prod = products.find(p => p.jan === r.jan);
         const curStock = prod ? prod.stock : '?';
         const isShort = prod && prod.stock < r.qty;
 
@@ -925,23 +891,11 @@
   }
 
   function renderApplyProductOptions() {
-    const rawQ = document.getElementById('appSearch').value || '';
-    const q = rawQ.toLowerCase();
-    const qNorm = normalizeJan(rawQ).toLowerCase();
+    const q = (document.getElementById('appSearch').value || '').trim().toLowerCase();
     const sel = document.getElementById('appJan');
     sel.innerHTML = '';
-
-    if (products.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = ''; opt.textContent = '商品データを読み込み中、または未設定です';
-      sel.appendChild(opt);
-      return;
-    }
-
     const filtered = products.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      (p.spec || '').toLowerCase().includes(q) ||
-      (qNorm && normalizeJan(p.jan).toLowerCase().includes(qNorm))
+      p.name.toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q) || p.jan.includes(q)
     );
     if (filtered.length === 0) {
       const opt = document.createElement('option');
@@ -957,19 +911,88 @@
     });
   }
 
+  // 払出申請用：カメラJANスキャン
+  async function toggleAppCamera() {
+    initAudio();
+    const readerEl = document.getElementById('appReader');
+    const btn = document.getElementById('btnAppCameraToggle');
+    if (isAppScanning) { await stopAppCamera(); return; }
+
+    readerEl.classList.remove('hidden');
+    btn.textContent = '⏹ カメラを停止';
+    isAppScanning = true;
+
+    appHtml5QrCode = new Html5Qrcode('appReader');
+    try {
+      await appHtml5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 110 }, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+        (decodedText) => {
+          playBeep();
+          stopAppCamera();
+          document.getElementById('appSearch').value = decodedText;
+          searchAppJan();
+        },
+        () => {}
+      );
+    } catch (err) {
+      alert('カメラを起動できませんでした: ' + err);
+      await stopAppCamera();
+    }
+  }
+
+  async function stopAppCamera() {
+    if (appHtml5QrCode && isAppScanning) {
+      try { await appHtml5QrCode.stop(); } catch (e) {}
+      try { appHtml5QrCode.clear(); } catch (e) {}
+    }
+    isAppScanning = false;
+    const readerEl = document.getElementById('appReader');
+    const btn = document.getElementById('btnAppCameraToggle');
+    if (readerEl) readerEl.classList.add('hidden');
+    if (btn) btn.textContent = '📷 カメラで商品をスキャン';
+  }
+
+  function clearAppSearch() {
+    const inp = document.getElementById('appSearch');
+    inp.value = '';
+    renderApplyProductOptions();
+    inp.focus();
+  }
+
+  function searchAppJan() {
+    const inp = document.getElementById('appSearch');
+    const q = inp.value.trim();
+    renderApplyProductOptions();
+    if (!q) return;
+    const found = products.find(p => p.jan === q);
+    if (found) {
+      document.getElementById('appJan').value = found.jan;
+      showToast(`「${found.name}」を選択しました`);
+      inp.select();
+    } else if (document.getElementById('appJan').value) {
+      showToast('該当商品に絞り込みました');
+      inp.select();
+    } else {
+      alert('該当する商品が見つかりませんでした');
+    }
+  }
+
   function openApplyModal() {
-    restoreApplyModalIfNeeded();
     populateApplyFormSelects();
     const cfg = getConfig();
     if (cfg.staff && !document.getElementById('appApplicant').value) {
       document.getElementById('appApplicant').value = cfg.staff;
     }
+    document.getElementById('appSearch').value = '';
+    renderApplyProductOptions();
     document.getElementById('appQty').value = 1;
     document.getElementById('appPurpose').value = '';
     document.getElementById('applyModal').classList.add('open');
   }
 
   function closeApplyModal() {
+    stopAppCamera();
     document.getElementById('applyModal').classList.remove('open');
   }
 
@@ -983,17 +1006,6 @@
       }
     }
     populateApplyFormSelects();
-  }
-
-  function restoreApplyModalIfNeeded() {
-    const container = document.getElementById('inlineApplyFormContainer');
-    const modal = document.getElementById('applyModal').querySelector('.modal');
-    if (modal && container.children.length > 0) {
-      while (container.children.length > 0) {
-        modal.appendChild(container.children[0]);
-      }
-      document.getElementById('btnCloseApplyModal').classList.remove('hidden');
-    }
   }
 
   async function submitApply() {
@@ -1010,6 +1022,7 @@
     try {
       const data = await apiCall({ action: 'submitRequest', dept, applicant, jan, qty, purpose });
       if (!isRequestOnlyMode) closeApplyModal();
+      document.getElementById('appSearch').value = '';
       document.getElementById('appQty').value = 1;
       document.getElementById('appPurpose').value = '';
       applyStateFromResponse(data);
@@ -1019,7 +1032,7 @@
     }
   }
 
-  // ===== 発注管理タブ（＋執行要求書コピー＆一括発注） =====
+  // ===== 発注管理タブ =====
   function calcRecQty(p) {
     return Math.max(1, (p.targetStock > p.stock ? p.targetStock - p.stock : Math.max(1, p.orderPoint * 2 - p.stock)));
   }
@@ -1036,28 +1049,12 @@
       badge.classList.add('hidden');
     }
 
-    // 仕入先ごとにグループ化
     const groups = {};
     needList.forEach(p => {
       const sup = (p.supplier || '').trim() || '（仕入先未設定）';
       if (!groups[sup]) groups[sup] = [];
       groups[sup].push(p);
     });
-
-    // 1. 執行要求書用コピーエリア
-    const copyArea = document.getElementById('copyForWorkflowArea');
-    copyArea.innerHTML = '';
     const suppliers = Object.keys(groups);
-    if (suppliers.length === 0) {
-      copyArea.innerHTML = '<p style="font-size:12px; color:var(--muted); margin:0;">要発注の商品があると、ここにコピー用ボタンが表示されます。</p>';
-    } else {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px;';
-      suppliers.forEach(sup => {
-        const list = groups[sup];
-        for (let i = 0; i < list.length; i += 5) {
-          const chunk = list.slice(i, i + 5);
-          const partLabel = list.length > 5 ? ` [${i + 1}〜${i + chunk.length}件目]` : '';
-          const btn = document.createElement('button');
-          btn.className = 'btn btn-primary btn-sm';
-          btn.textContent = `📋 ${sup}（${chunk.length
+
+    const needEl = document.getElementBy
