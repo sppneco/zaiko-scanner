@@ -71,6 +71,10 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 #loading{position:fixed;inset:0;background:rgba(255,255,255,0.75);display:none;justify-content:center;align-items:center;z-index:300;font-weight:bold;color:var(--primary);}
 .toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:250;display:none;max-width:90%;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.2);}
 .hidden{display:none !important;}
+.drop-zone{border:2px dashed #94a3b8;border-radius:8px;padding:12px;text-align:center;font-size:12px;color:var(--muted);background:#f8fafc;cursor:pointer;margin-top:6px;transition:all 0.15s;}
+.drop-zone.dragover{border-color:var(--primary);background:var(--primary-light);color:var(--primary);}
+.drop-preview-wrap{display:flex;align-items:center;gap:10px;margin-top:8px;justify-content:center;}
+.drop-preview-wrap img{width:64px;height:64px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#fff;}
 </style>
 </head>
 <body>
@@ -143,7 +147,13 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
     <label>JANコード（必須）</label><input type="text" id="regJan">
     <label>商品名（必須）</label><input type="text" id="regName" placeholder="例：ベッセルドライバー">
     <label>型式・仕様</label><input type="text" id="regSpec" placeholder="例：No.220 +2×100">
-    <label>画像URL（任意）</label><input type="url" id="regImageUrl" placeholder="https://...（Googleドライブ共有URLも可）">
+    <label>画像URL（任意）</label>
+    <input type="url" id="regImageUrl" placeholder="https://...（Googleドライブ共有URLも可）" oninput="updateImagePreview('reg')">
+    <div id="regDropZone" class="drop-zone">
+      <div>ここに画像をドラッグ＆ドロップ / クリックして選択 / Ctrl+Vで貼付</div>
+      <div id="regImgPreview" class="drop-preview-wrap hidden"></div>
+    </div>
+    <input type="file" id="regFileInput" accept="image/*" class="hidden">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div><label>仕入先</label><input type="text" id="regSupplier" placeholder="例：Amazon"></div>
       <div><label>単価（税抜）</label><input type="number" id="regUnitPrice" value="0" min="0"></div>
@@ -229,7 +239,13 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
     <div id="editJanLabel" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
     <label>商品名（必須）</label><input type="text" id="editName">
     <label>型式・仕様</label><input type="text" id="editSpec">
-    <label>画像URL（任意）</label><input type="url" id="editImageUrl" placeholder="https://...（Googleドライブ共有URLも可）">
+    <label>画像URL（任意）</label>
+    <input type="url" id="editImageUrl" placeholder="https://...（Googleドライブ共有URLも可）" oninput="updateImagePreview('edit')">
+    <div id="editDropZone" class="drop-zone">
+      <div>ここに画像をドラッグ＆ドロップ / クリックして選択 / Ctrl+Vで貼付</div>
+      <div id="editImgPreview" class="drop-preview-wrap hidden"></div>
+    </div>
+    <input type="file" id="editFileInput" accept="image/*" class="hidden">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div><label>仕入先</label><input type="text" id="editSupplier"></div>
       <div><label>単価（税抜）</label><input type="number" id="editUnitPrice" min="0"></div>
@@ -476,6 +492,7 @@ function showRegisterPanel(jan){
   document.getElementById('regJan').value=jan||''; document.getElementById('regName').value='';
   document.getElementById('regSpec').value=''; document.getElementById('regImageUrl').value='';
   document.getElementById('regSupplier').value=''; document.getElementById('regUnitPrice').value=0; document.getElementById('regStock').value=0;
+  updateImagePreview('reg');
 }
 function openNewProductForm(){switchTab('scan',document.querySelectorAll('.tab-btn')[0]);showRegisterPanel('');document.getElementById('regJan').focus();}
 
@@ -489,6 +506,7 @@ function openEditProduct(){
   document.getElementById('editUnitPrice').value=currentProduct.unitPrice||0;
   document.getElementById('editOrderPoint').value=currentProduct.orderPoint||0;
   document.getElementById('editTargetStock').value=currentProduct.targetStock||0;
+  updateImagePreview('edit');
   document.getElementById('editProductModal').classList.add('open');
 }
 function closeEditProduct(){document.getElementById('editProductModal').classList.remove('open');}
@@ -1038,6 +1056,115 @@ function switchTab(name,btnEl){
 }
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},3000);}
 function esc(str){return String(str).replace(/[\r\n]/g,' ').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));}
+function updateImagePreview(target){
+  const input=document.getElementById(target==='reg'?'regImageUrl':'editImageUrl');
+  const wrap=document.getElementById(target==='reg'?'regImgPreview':'editImgPreview');
+  if(!input||!wrap) return;
+  const src=toDisplayImageUrl(input.value);
+  if(!src){
+    wrap.classList.add('hidden');
+    wrap.innerHTML='';
+    return;
+  }
+  wrap.classList.remove('hidden');
+  wrap.innerHTML=`<img src="${esc(src)}" alt="プレビュー" onerror="this.style.display='none'"><button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="event.stopPropagation();clearProductImage('${target}')">✕ 画像を消す</button>`;
+}
+
+function clearProductImage(target){
+  const input=document.getElementById(target==='reg'?'regImageUrl':'editImageUrl');
+  if(input) input.value='';
+  updateImagePreview(target);
+}
+
+function resizeImageToBase64(file,maxSize=800,quality=0.82){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('画像の読み込みに失敗しました'));
+    reader.onload=(ev)=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error('画像形式に対応していません'));
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>maxSize||h>maxSize){
+          if(w>=h){h=Math.round(h*maxSize/w);w=maxSize;}
+          else{w=Math.round(w*maxSize/h);h=maxSize;}
+        }
+        const canvas=document.createElement('canvas');
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#ffffff';
+        ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        const dataUrl=canvas.toDataURL('image/jpeg',quality);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.src=ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadProductImage(file,target){
+  if(!file||!file.type.startsWith('image/')){
+    alert('画像ファイルを選択してください');
+    return;
+  }
+  try{
+    const base64=await resizeImageToBase64(file);
+    const jan=target==='reg'?(document.getElementById('regJan').value.trim()):(currentProduct?currentProduct.jan:'');
+    const filename=(jan?jan+'_':'')+Date.now()+'.jpg';
+    const res=await apiCall({action:'uploadImage',base64,mimeType:'image/jpeg',filename});
+    const input=document.getElementById(target==='reg'?'regImageUrl':'editImageUrl');
+    input.value=res.imageUrl||'';
+    updateImagePreview(target);
+    showToast('画像をGoogleドライブに保存しました');
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function setupDropZone(zoneId,fileInputId,target){
+  const zone=document.getElementById(zoneId),fi=document.getElementById(fileInputId);
+  if(!zone||!fi) return;
+  zone.addEventListener('click',()=>fi.click());
+  fi.addEventListener('change',(e)=>{
+    if(e.target.files&&e.target.files[0]) uploadProductImage(e.target.files[0],target);
+    fi.value='';
+  });
+  zone.addEventListener('dragover',(e)=>{e.preventDefault();zone.classList.add('dragover');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('dragover'));
+  zone.addEventListener('drop',(e)=>{
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]){
+      uploadProductImage(e.dataTransfer.files[0],target);
+    }
+  });
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  setupDropZone('regDropZone','regFileInput','reg');
+  setupDropZone('editDropZone','editFileInput','edit');
+});
+
+document.addEventListener('paste',(e)=>{
+  const items=(e.clipboardData&&e.clipboardData.items)?e.clipboardData.items:[];
+  let imageFile=null;
+  for(let i=0;i<items.length;i++){
+    if(items[i].type&&items[i].type.indexOf('image/')===0){
+      imageFile=items[i].getAsFile();
+      break;
+    }
+  }
+  if(!imageFile) return;
+
+  const isEditOpen=document.getElementById('editProductModal').classList.contains('open');
+  const isRegOpen=!document.getElementById('tab-scan').classList.contains('hidden')&&!document.getElementById('registerPanel').classList.contains('hidden');
+  if(!isEditOpen&&!isRegOpen) return;
+
+  e.preventDefault();
+  uploadProductImage(imageFile,isEditOpen?'edit':'reg');
+});
 </script>
 </body>
 </html>
