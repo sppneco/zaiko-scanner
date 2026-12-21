@@ -175,16 +175,9 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 </div>
 
 <div id="tab-order" class="container hidden">
-  <div class="card" style="border-left:4px solid var(--primary);">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h2 style="margin:0;font-size:16px;">📋 執行要求書へ自動入力（コピー）</h2>
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
-    </div>
-    <p style="margin:6px 0 8px;font-size:12px;color:var(--muted);">下のボタンを押してコピーしたあと、執行要求書の新規作成画面でブックマークを押すと自動入力されます（1伝票あたり最大5品）。</p>
-    <div id="copyForWorkflowArea"></div>
-  </div>
   <div class="card">
     <h2 style="margin:0;font-size:16px;">🛒 要発注リスト（仕入先別・一括発注）</h2>
+    <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
     <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
   <div class="card">
