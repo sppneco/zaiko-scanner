@@ -304,6 +304,13 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <script>
 const MAX_APPLY_ITEMS = 7;
+  function toHalfWidthJan(str){
+  return String(str||'')
+    .replace(/[！-～]/g,s=>String.fromCharCode(s.charCodeAt(0)-0xFEE0))
+    .replace(/[ー－―−]/g,'-')
+    .replace(/\u3000/g,' ')
+    .trim();
+}
 let products=[], requests=[], departments=['業務課','業務推進部'], currentProduct=null, html5QrCode=null, isScanning=false, audioCtx=null, isRequestOnlyMode=false;
 let applyItems=[], applyQrCode=null, isApplyScanning=false, applyScanTargetIdx=0;
 
