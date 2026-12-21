@@ -720,12 +720,16 @@ function renderApplyItems(){
 
       const lblJan=document.createElement('label');
       lblJan.textContent='JANコード（任意）';
-      const inpJan=document.createElement('input');
+     const inpJan=document.createElement('input');
       inpJan.type='text';
       inpJan.inputMode='numeric';
       inpJan.placeholder='スキャン時自動入力 / 未入力可';
       inpJan.value=item.jan||'';
-      inpJan.oninput=(e)=>{applyItems[idx].jan=e.target.value;};
+      inpJan.oninput=(e)=>{
+        const hw=toHalfWidthJan(e.target.value);
+        if(e.target.value!==hw) e.target.value=hw;
+        applyItems[idx].jan=hw;
+      };
 
       card.append(lblMan,scanRow,lblJan,inpJan);
     }
