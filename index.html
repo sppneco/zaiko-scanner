@@ -421,7 +421,7 @@ async function toggleCamera(){
   r.classList.remove('hidden'); b.textContent='⏹ カメラを停止'; b.classList.replace('btn-primary','btn-outline'); isScanning=true;
   html5QrCode=new Html5Qrcode('reader');
   try{
-    await html5QrCode.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:120},experimentalFeatures:{useBarCodeDetectorIfSupported:true}},(txt)=>{playBeep();stopCamera();document.getElementById('janInput').value=txt;searchJan();},()=>{});
+await html5QrCode.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:120},experimentalFeatures:{useBarCodeDetectorIfSupported:true}},(txt)=>{playBeep();stopCamera();document.getElementById('janInput').value=toHalfWidthJan(txt);searchJan();},()=>{});
   }catch(err){alert('カメラを起動できませんでした: '+err);await stopCamera();}
 }
 async function stopCamera(){
