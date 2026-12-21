@@ -921,27 +921,10 @@ function renderOrderTab(){
   const badge=document.getElementById('needBadge');
   if(needList.length>0){badge.textContent=needList.length;badge.classList.remove('hidden');}else badge.classList.add('hidden');
 
-  const groups={};
+const groups={};
   needList.forEach(p=>{const s=(p.supplier||'').trim()||'（仕入先未設定）';if(!groups[s])groups[s]=[];groups[s].push(p);});
-  const copyArea=document.getElementById('copyForWorkflowArea'); copyArea.innerHTML='';
   const suppliers=Object.keys(groups);
-  if(suppliers.length===0){
-    copyArea.innerHTML='<p style="font-size:12px;color:var(--muted);margin:0;">要発注の商品があると、ここにコピー用ボタンが表示されます。</p>';
-  }else{
-    const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-wrap:wrap;gap:8px;';
-    suppliers.forEach(sup=>{
-      const list=groups[sup];
-      for(let i=0;i<list.length;i+=5){
-        const chunk=list.slice(i,i+5), part=list.length>5?` [${i+1}〜${i+chunk.length}件目]`:'';
-        const btn=document.createElement('button'); btn.className='btn btn-primary btn-sm';
-        btn.textContent=`📋 ${sup}（${chunk.length}件）${part}`;
-        btn.onclick=()=>copyOrderForWorkflow(sup==='（仕入先未設定）'?'':sup,chunk);
-        wrap.appendChild(btn);
-      }
-    });
-    copyArea.appendChild(wrap);
-  }
-
+  
   const needEl=document.getElementById('needOrderList'); needEl.innerHTML='';
   if(needList.length===0){
     needEl.innerHTML='<p style="font-size:13px;color:var(--muted);">要発注の商品はありません 🎉</p>';
