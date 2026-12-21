@@ -796,6 +796,13 @@ function removeApplyItem(idx){
   renderApplyItems();
 }
 
+function toHalfWidthJan(str){
+  return String(str||'')
+    .replace(/[！-～]/g,s=>String.fromCharCode(s.charCodeAt(0)-0xFEE0))
+    .replace(/[ー－―−]/g,'-')
+    .trim();
+}
+
 async function openApplyScanner(idx){
   initAudio();
   if(isScanning) await stopCamera();
@@ -827,10 +834,10 @@ async function openApplyScanner(idx){
       async (txt)=>{
         playBeep();
         await closeApplyScanner();
-        const code=String(txt||'').trim();
+        const code=toHalfWidthJan(txt);
         const item=applyItems[applyScanTargetIdx];
         if(!item) return;
-        const found=products.find(p=>String(p.jan||'').trim()===code);
+        const found=products.find(p=>toHalfWidthJan(p.jan)===code);
         if(found){
           item.mode='select';
           item.search='';
