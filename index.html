@@ -968,11 +968,7 @@ const groups={};
   }
 }
 
-async function copyOrderForWorkflow(supplier,items){
-  const text='ZAIKO_ORDER:'+JSON.stringify({supplier,items:items.map(p=>({name:p.name,spec:p.spec||'',qty:calcRecQty(p),unitPrice:p.unitPrice||0}))});
-  try{await navigator.clipboard.writeText(text);}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
-  showToast(`コピーしました！（${supplier||'仕入先未設定'}: ${items.length}件）執行要求書画面でブックマークを押してください`);
-}
+
 async function markOrdered(jan,qty){try{const d=await apiCall({action:'markOrdered',jan,orderQty:qty});applyStateFromResponse(d);showToast(d.message||'発注済にしました');}catch(e){alert(e.message);}}
 async function markOrderedBatch(supplier,items){
   if(!items.length){alert('発注数量が1以上の商品がありません');return;}
