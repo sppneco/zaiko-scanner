@@ -93,6 +93,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
     <div class="jan-input-row">
       <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / Bluetoothリーダー" onkeydown="if(event.key==='Enter') searchJan();">
       <button class="btn btn-outline btn-sm" onclick="searchJan()">検索</button>
+      <button class="btn btn-outline btn-sm" onclick="clearScan()">クリア</button>
     </div>
   </div>
 
@@ -159,7 +160,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 <div id="tab-request" class="container hidden">
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <h2 style="margin:0;font-size:16px;">📋 払出申請の受付</h2>
+      <h2 style="margin:0;font-size:16px;">📥 払出申請の受付</h2>
       <div style="display:flex;gap:6px;">
         <button class="btn btn-teal btn-sm" onclick="openApplyModal()">＋ 新規申請</button>
         <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
@@ -168,7 +169,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
     <div id="pendingRequestList" style="margin-top:8px;"></div>
   </div>
   <div class="card">
-    <h2 style="margin:0;font-size:16px;">🕘 最近の処理履歴（払出済・却下）</h2>
+    <h2 style="margin:0;font-size:16px;">🕒 最近の処理履歴（払出済・却下）</h2>
     <div id="historyRequestList" style="margin-top:8px;"></div>
   </div>
 </div>
@@ -176,7 +177,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 <div id="tab-order" class="container hidden">
   <div class="card" style="border-left:4px solid var(--primary);">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h2 style="margin:0;font-size:16px;">📑 執行要求書へ自動入力（コピー）</h2>
+      <h2 style="margin:0;font-size:16px;">📋 執行要求書へ自動入力（コピー）</h2>
       <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
     </div>
     <p style="margin:6px 0 8px;font-size:12px;color:var(--muted);">下のボタンを押してコピーしたあと、執行要求書の新規作成画面でブックマークを押すと自動入力されます（1伝票あたり最大5品）。</p>
@@ -222,9 +223,9 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <nav id="tabBar" class="tab-bar">
   <button class="tab-btn active" onclick="switchTab('scan',this)"><span class="tab-ico">📷</span><span>スキャン</span></button>
-  <button class="tab-btn" onclick="switchTab('request',this)"><span class="tab-ico">📋</span><span>申請受付</span><span id="reqBadge" class="tab-count hidden">0</span></button>
+  <button class="tab-btn" onclick="switchTab('request',this)"><span class="tab-ico">📥</span><span>申請受付</span><span id="reqBadge" class="tab-count hidden">0</span></button>
   <button class="tab-btn" onclick="switchTab('order',this)"><span class="tab-ico">🛒</span><span>発注管理</span><span id="needBadge" class="tab-count hidden">0</span></button>
-  <button class="tab-btn" onclick="switchTab('list',this)"><span class="tab-ico">📦</span><span>在庫一覧</span></button>
+  <button class="tab-btn" onclick="switchTab('list',this)"><span class="tab-ico">📋</span><span>在庫一覧</span></button>
 </nav>
 
 <div id="editProductModal" class="modal-backdrop">
@@ -435,6 +436,14 @@ function searchJan(){
   if(jan.startsWith('http')){alert('ここにはJANコードを入力してください。\nGASのURLは右上の「⚙ 設定」から登録します。');return;}
   const found=products.find(p=>p.jan===jan);
   if(found) showProductPanel(found); else showRegisterPanel(jan);
+}
+
+function clearScan(){
+  document.getElementById('janInput').value='';
+  currentProduct=null;
+  document.getElementById('productPanel').classList.add('hidden');
+  document.getElementById('registerPanel').classList.add('hidden');
+  document.getElementById('janInput').focus();
 }
 
 function showProductPanel(p){
@@ -783,8 +792,7 @@ function addApplyItem(){
 }
 function removeApplyItem(idx){
   if(applyItems.length<=1) return;
-  applyItems.splice(
-    idx,1);
+  applyItems.splice(idx,1);
   renderApplyItems();
 }
 
