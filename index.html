@@ -798,22 +798,39 @@ function removeApplyItem(idx){
 
 async function openApplyScanner(idx){
   initAudio();
+  if(isScanning) await stopCamera();
   applyScanTargetIdx=idx;
   document.getElementById('applyScanModal').classList.add('open');
   if(isApplyScanning) await closeApplyScanner(true);
   isApplyScanning=true;
-  applyQrCode=new Html5Qrcode('applyReader');
+  applyQrCode=new Html5Qrcode('applyReader',{
+    formatsToSupport:[
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E
+    ],
+    experimentalFeatures:{useBarCodeDetectorIfSupported:true}
+  });
   try{
     await applyQrCode.start(
       {facingMode:'environment'},
-      {fps:10,qrbox:{width:260,height:120},experimentalFeatures:{useBarCodeDetectorIfSupported:true}},
+      {
+        fps:15,
+        qrbox:(vw,vh)=>({
+          width:Math.min(300,Math.max(180,Math.floor(vw*0.85))),
+          height:Math.min(140,Math.max(80,Math.floor(vh*0.45)))
+        })
+      },
       async (txt)=>{
         playBeep();
         await closeApplyScanner();
         const code=String(txt||'').trim();
         const item=applyItems[applyScanTargetIdx];
         if(!item) return;
-        const found=products.find(p=>p.jan===code);
+        const found=products.find(p=>String(p.jan||'').trim()===code);
         if(found){
           item.mode='select';
           item.search='';
