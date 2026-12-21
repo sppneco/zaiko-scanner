@@ -76,7 +76,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 <body>
 
 <header>
-  <h1 id="headerTitle">📦 在庫・払出・発注管理</h1>
+  <h1 id="headerTitle"> 在庫・払出・発注管理</h1>
   <div class="header-right">
     <span id="headerStaff">未設定</span>
     <button class="icon-btn" onclick="openSettings()">⚙ 設定</button>
@@ -88,7 +88,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <div id="tab-scan" class="container">
   <div class="card">
-    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()">📷 カメラでJANスキャン</button>
+    <button id="btnCameraToggle" class="btn btn-primary" onclick="toggleCamera()"> カメラでJANスキャン</button>
     <div id="reader" class="hidden"></div>
     <div class="jan-input-row">
       <input type="text" id="janInput" inputmode="numeric" placeholder="JAN手入力 / Bluetoothリーダー" onkeydown="if(event.key==='Enter') searchJan();">
@@ -160,35 +160,30 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 <div id="tab-request" class="container hidden">
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <h2 style="margin:0;font-size:16px;">📥 払出申請の受付</h2>
+      <h2 style="margin:0;font-size:16px;"> 払出申請の受付</h2>
       <div style="display:flex;gap:6px;">
         <button class="btn btn-teal btn-sm" onclick="openApplyModal()">＋ 新規申請</button>
-        <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
+        <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
       </div>
     </div>
     <div id="pendingRequestList" style="margin-top:8px;"></div>
   </div>
   <div class="card">
-    <h2 style="margin:0;font-size:16px;">🕒 最近の処理履歴（払出済・却下）</h2>
+    <h2 style="margin:0;font-size:16px;"> 最近の処理履歴（払出済・却下）</h2>
     <div id="historyRequestList" style="margin-top:8px;"></div>
   </div>
 </div>
 
 <div id="tab-order" class="container hidden">
-  <div class="card" style="border-left:4px solid var(--primary);">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h2 style="margin:0;font-size:16px;">📋 執行要求書へ自動入力（コピー）</h2>
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄 更新</button>
-    </div>
-    <p style="margin:6px 0 8px;font-size:12px;color:var(--muted);">下のボタンを押してコピーしたあと、執行要求書の新規作成画面でブックマークを押すと自動入力されます（1伝票あたり最大5品）。</p>
-    <div id="copyForWorkflowArea"></div>
-  </div>
   <div class="card">
-    <h2 style="margin:0;font-size:16px;">🛒 要発注リスト（仕入先別・一括発注）</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;font-size:16px;"> 要発注リスト（仕入先別・一括発注）</h2>
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"> 更新</button>
+    </div>
     <div id="needOrderList" style="margin-top:8px;"></div>
   </div>
   <div class="card">
-    <h2 style="margin:0;font-size:16px;">🚚 発注済（入荷待ち）</h2>
+    <h2 style="margin:0;font-size:16px;"> 発注済（入荷待ち）</h2>
     <p style="margin:4px 0 8px;font-size:12px;color:var(--muted);">入荷したらスキャンタブから「入庫（＋）」すると自動で完了します。</p>
     <div id="orderedList"></div>
   </div>
@@ -198,7 +193,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
   <div class="card">
     <div style="display:flex;gap:8px;margin-bottom:8px;">
       <input type="text" id="searchFilter" placeholder="商品名・JAN・仕入先・型式で検索..." oninput="renderList()">
-      <button class="btn btn-outline btn-sm" onclick="fetchAllData()">🔄</button>
+      <button class="btn btn-outline btn-sm" onclick="fetchAllData()"></button>
     </div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <select id="statusFilter" onchange="renderList()" style="width:auto;font-size:13px;padding:6px 10px;">
@@ -215,17 +210,17 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <div id="applyOnlyView" class="container hidden">
   <div class="card">
-    <h2 style="margin:0 0 6px;font-size:18px;color:var(--teal);">📝 物品 払出申請フォーム</h2>
+    <h2 style="margin:0 0 6px;font-size:18px;color:var(--teal);"> 物品 払出申請フォーム</h2>
     <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">必要な物品を選んで申請してください（最大7品目まで）。設備管理課より払い出します。</p>
     <div id="inlineApplyFormContainer"></div>
   </div>
 </div>
 
 <nav id="tabBar" class="tab-bar">
-  <button class="tab-btn active" onclick="switchTab('scan',this)"><span class="tab-ico">📷</span><span>スキャン</span></button>
-  <button class="tab-btn" onclick="switchTab('request',this)"><span class="tab-ico">📥</span><span>申請受付</span><span id="reqBadge" class="tab-count hidden">0</span></button>
-  <button class="tab-btn" onclick="switchTab('order',this)"><span class="tab-ico">🛒</span><span>発注管理</span><span id="needBadge" class="tab-count hidden">0</span></button>
-  <button class="tab-btn" onclick="switchTab('list',this)"><span class="tab-ico">📋</span><span>在庫一覧</span></button>
+  <button class="tab-btn active" onclick="switchTab('scan',this)"><span class="tab-ico"></span><span>スキャン</span></button>
+  <button class="tab-btn" onclick="switchTab('request',this)"><span class="tab-ico"></span><span>申請受付</span><span id="reqBadge" class="tab-count hidden">0</span></button>
+  <button class="tab-btn" onclick="switchTab('order',this)"><span class="tab-ico"></span><span>発注管理</span><span id="needBadge" class="tab-count hidden">0</span></button>
+  <button class="tab-btn" onclick="switchTab('list',this)"><span class="tab-ico"></span><span>在庫一覧</span></button>
 </nav>
 
 <div id="editProductModal" class="modal-backdrop">
@@ -252,7 +247,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <div id="applyModal" class="modal-backdrop">
   <div class="modal">
-    <h2 style="margin:0 0 8px;font-size:18px;color:var(--teal);">📝 新規 払出申請</h2>
+    <h2 style="margin:0 0 8px;font-size:18px;color:var(--teal);"> 新規 払出申請</h2>
     <label>部署（必須）</label><select id="appDept"></select>
     <label>申請者名（必須）</label><input type="text" id="appApplicant" placeholder="例：山田 太郎">
     <label>使用目的（必須）</label><input type="text" id="appPurpose" placeholder="例：〇〇ライン修理用">
@@ -273,7 +268,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bot
 
 <div id="applyScanModal" class="modal-backdrop">
   <div class="modal">
-    <h2 style="margin:0 0 6px;font-size:16px;color:var(--primary);">📷 JANコードをスキャン</h2>
+    <h2 style="margin:0 0 6px;font-size:16px;color:var(--primary);"> JANコードをスキャン</h2>
     <p style="margin:0 0 8px;font-size:12px;color:var(--muted);">バーコードを枠内に合わせてください。</p>
     <div id="applyReader"></div>
     <button type="button" class="btn btn-outline" style="margin-top:12px;" onclick="closeApplyScanner()">キャンセル</button>
@@ -337,10 +332,10 @@ function toDisplayImageUrl(raw){
 
 function renderThumbHtml(imageUrl,size,titleForZoom){
   const src=toDisplayImageUrl(imageUrl), sz=size||48;
-  if(!src) return `<div class="thumb-box" style="width:${sz}px;height:${sz}px;">🖼️</div>`;
+  if(!src) return `<div class="thumb-box" style="width:${sz}px;height:${sz}px;">️</div>`;
   const clickAttr=titleForZoom?` onclick="event.stopPropagation();openImageZoom('${esc(src)}','${esc(titleForZoom)}')"`:'';
   const cls=titleForZoom?'thumb-box clickable':'thumb-box';
-  return `<div class="${cls}" style="width:${sz}px;height:${sz}px;"${clickAttr}><span>🖼️</span><img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  return `<div class="${cls}" style="width:${sz}px;height:${sz}px;"${clickAttr}><span>️</span><img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
 
 function openImageZoom(src,title){
@@ -356,13 +351,13 @@ function closeImageZoom(){
 
 function applyViewMode(){
   if(isRequestOnlyMode){
-    document.getElementById('headerTitle').textContent='📝 物品 払出申請';
+    document.getElementById('headerTitle').textContent=' 物品 払出申請';
     ['tab-scan','tab-request','tab-order','tab-list','tabBar'].forEach(id=>document.getElementById(id).classList.add('hidden'));
     document.getElementById('applyOnlyView').classList.remove('hidden');
     const cfg=getConfig(); if(cfg.staff) document.getElementById('appApplicant').value=cfg.staff;
     renderInlineApplyView();
   }else{
-    document.getElementById('headerTitle').textContent='📦 在庫・払出・発注管理';
+    document.getElementById('headerTitle').textContent=' 在庫・払出・発注管理';
     document.getElementById('applyOnlyView').classList.add('hidden');
     document.getElementById('tabBar').classList.remove('hidden');
     switchTab('scan',document.querySelectorAll('.tab-btn')[0]);
@@ -427,7 +422,7 @@ async function toggleCamera(){
 async function stopCamera(){
   if(html5QrCode&&isScanning){try{await html5QrCode.stop();}catch(e){}try{html5QrCode.clear();}catch(e){}}
   isScanning=false; document.getElementById('reader').classList.add('hidden');
-  const b=document.getElementById('btnCameraToggle'); b.textContent='📷 カメラでJANスキャン'; b.classList.replace('btn-outline','btn-primary');
+  const b=document.getElementById('btnCameraToggle'); b.textContent=' カメラでJANスキャン'; b.classList.replace('btn-outline','btn-primary');
 }
 
 function searchJan(){
@@ -548,7 +543,7 @@ function renderRequestTab(){
 
   const pEl=document.getElementById('pendingRequestList'); pEl.innerHTML='';
   if(pending.length===0){
-    pEl.innerHTML='<p style="font-size:13px;color:var(--muted);">現在、未処理の申請はありません 🎉</p>';
+    pEl.innerHTML='<p style="font-size:13px;color:var(--muted);">現在、未処理の申請はありません </p>';
   }else{
     pending.forEach(r=>{
       const prod=products.find(p=>p.jan===r.jan), cur=prod?prod.stock:'-', isShort=prod&&prod.stock<r.qty;
@@ -607,8 +602,7 @@ async function rejectRequest(id,applicant,name){
   if(reason===null) return;
   try{const d=await apiCall({action:'rejectRequest',requestId:id,reason:reason||'却下'});applyStateFromResponse(d);showToast(d.message||'申請を却下しました');}catch(e){alert(e.message);}
 }
-
-function populateApplyFormSelects(){
+  function populateApplyFormSelects(){
   const ds=document.getElementById('appDept'), prevDept=ds.value;
   ds.innerHTML='';
   departments.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ds.appendChild(o);});
@@ -685,7 +679,7 @@ function renderApplyItems(){
       const btnScan=document.createElement('button');
       btnScan.type='button';
       btnScan.className='btn btn-primary btn-sm';
-      btnScan.textContent='📷 スキャン';
+      btnScan.textContent=' スキャン';
       btnScan.onclick=()=>openApplyScanner(idx);
       scanRow.append(inpSearch,btnScan);
 
@@ -714,7 +708,7 @@ function renderApplyItems(){
       const btnScan=document.createElement('button');
       btnScan.type='button';
       btnScan.className='btn btn-primary btn-sm';
-      btnScan.textContent='📷 スキャン';
+      btnScan.textContent=' スキャン';
       btnScan.onclick=()=>openApplyScanner(idx);
       scanRow.append(inpName,btnScan);
 
@@ -902,33 +896,16 @@ function renderOrderTab(){
 
   const groups={};
   needList.forEach(p=>{const s=(p.supplier||'').trim()||'（仕入先未設定）';if(!groups[s])groups[s]=[];groups[s].push(p);});
-  const copyArea=document.getElementById('copyForWorkflowArea'); copyArea.innerHTML='';
   const suppliers=Object.keys(groups);
-  if(suppliers.length===0){
-    copyArea.innerHTML='<p style="font-size:12px;color:var(--muted);margin:0;">要発注の商品があると、ここにコピー用ボタンが表示されます。</p>';
-  }else{
-    const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-wrap:wrap;gap:8px;';
-    suppliers.forEach(sup=>{
-      const list=groups[sup];
-      for(let i=0;i<list.length;i+=5){
-        const chunk=list.slice(i,i+5), part=list.length>5?` [${i+1}〜${i+chunk.length}件目]`:'';
-        const btn=document.createElement('button'); btn.className='btn btn-primary btn-sm';
-        btn.textContent=`📋 ${sup}（${chunk.length}件）${part}`;
-        btn.onclick=()=>copyOrderForWorkflow(sup==='（仕入先未設定）'?'':sup,chunk);
-        wrap.appendChild(btn);
-      }
-    });
-    copyArea.appendChild(wrap);
-  }
 
   const needEl=document.getElementById('needOrderList'); needEl.innerHTML='';
   if(needList.length===0){
-    needEl.innerHTML='<p style="font-size:13px;color:var(--muted);">要発注の商品はありません 🎉</p>';
+    needEl.innerHTML='<p style="font-size:13px;color:var(--muted);">要発注の商品はありません </p>';
   }else{
     suppliers.forEach(sup=>{
       const list=groups[sup], grpBox=document.createElement('div'); grpBox.className='supplier-group';
       const grpHead=document.createElement('div'); grpHead.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';
-      grpHead.innerHTML=`<strong style="font-size:14px;">🏢 ${esc(sup)}（${list.length}件）</strong>`;
+      grpHead.innerHTML=`<strong style="font-size:14px;"> ${esc(sup)}（${list.length}件）</strong>`;
       const batchBtn=document.createElement('button'); batchBtn.className='btn btn-primary btn-sm'; batchBtn.textContent='まとめて発注済にする';
       const qtyInputs=[];
       batchBtn.onclick=()=>markOrderedBatch(sup,qtyInputs.map(x=>({jan:x.jan,orderQty:Number(x.input.value)||0})).filter(x=>x.orderQty>0));
@@ -964,11 +941,6 @@ function renderOrderTab(){
   }
 }
 
-async function copyOrderForWorkflow(supplier,items){
-  const text='ZAIKO_ORDER:'+JSON.stringify({supplier,items:items.map(p=>({name:p.name,spec:p.spec||'',qty:calcRecQty(p),unitPrice:p.unitPrice||0}))});
-  try{await navigator.clipboard.writeText(text);}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
-  showToast(`コピーしました！（${supplier||'仕入先未設定'}: ${items.length}件）執行要求書画面でブックマークを押してください`);
-}
 async function markOrdered(jan,qty){try{const d=await apiCall({action:'markOrdered',jan,orderQty:qty});applyStateFromResponse(d);showToast(d.message||'発注済にしました');}catch(e){alert(e.message);}}
 async function markOrderedBatch(supplier,items){
   if(!items.length){alert('発注数量が1以上の商品がありません');return;}
